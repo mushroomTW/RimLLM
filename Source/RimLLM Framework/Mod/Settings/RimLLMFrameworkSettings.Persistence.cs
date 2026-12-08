@@ -31,6 +31,7 @@ public partial class RimLLMFrameworkSettings
         public Dictionary<string, Dictionary<string, bool>> ProviderVisionSupport = null!;
         public Dictionary<string, Dictionary<string, int>> ProviderOutputLimits = null!;
         public Dictionary<string, int> ContextWindowOverrides = null!;
+        public Dictionary<string, int> DisabledReasoningEfforts = null!;
         public float ApiTimeout;
         public int MaxRetries;
         public float RetryDelay;
@@ -60,7 +61,7 @@ public partial class RimLLMFrameworkSettings
         public List<string> DecisionFallbackChain = null!;
     }
 
-    private string BuildSettingsJson()
+    internal string BuildSettingsJson()
     {
         var encryptedKeys = EncryptKeys(_apiKeys, _undecryptableApiKeys);
         var encryptedEmbeddingKeys = EncryptKeys(_embeddingApiKeys, _undecryptableEmbeddingApiKeys);
@@ -83,6 +84,7 @@ public partial class RimLLMFrameworkSettings
             ProviderVisionSupport = this._providerVisionSupport,
             ProviderOutputLimits = this._providerOutputLimits,
             ContextWindowOverrides = new Dictionary<string, int>(this._contextWindowOverrides, StringComparer.Ordinal),
+            DisabledReasoningEfforts = new Dictionary<string, int>(this._disabledReasoningEfforts, StringComparer.Ordinal),
             DetailedLogging = this.DetailedLogging,
             MaxConcurrentRequests = this.MaxConcurrentRequests,
             DefaultReasoningEffort = EncodeReasoningEffort(this.DefaultReasoningEffort),
@@ -150,22 +152,25 @@ public partial class RimLLMFrameworkSettings
             else if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 Scribe_Values.Look(ref jsonStr, "SettingsData", "");
-                if (!string.IsNullOrEmpty(jsonStr))
-                {
-                    try
-                    {
-                        var dto = RimLLMJsonHelper.Deserialize<SettingsDto>(jsonStr);
-                        if (dto != null)
-                        {
-                            ApplySettingsDto(dto);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        RimLLMLog.Error($"[RimLLM] Failed to load settings: {ex.Message}");
-                    }
-                }
+                ApplySettingsJson(jsonStr);
             }
+        }
+    }
+
+    internal void ApplySettingsJson(string jsonStr)
+    {
+        if (string.IsNullOrEmpty(jsonStr)) return;
+        try
+        {
+            var dto = RimLLMJsonHelper.Deserialize<SettingsDto>(jsonStr);
+            if (dto != null)
+            {
+                ApplySettingsDto(dto);
+            }
+        }
+        catch (Exception ex)
+        {
+            RimLLMLog.Error($"[RimLLM] Failed to load settings: {ex.Message}");
         }
     }
 
@@ -225,6 +230,14 @@ public partial class RimLLMFrameworkSettings
         {
             _contextWindowOverrides.Clear();
             foreach (var kvp in dto.ContextWindowOverrides) SetContextWindowOverride(kvp.Key, kvp.Value);
+        }
+        if (dto.DisabledReasoningEfforts != null)
+        {
+            _disabledReasoningEfforts.Clear();
+            foreach (var kvp in dto.DisabledReasoningEfforts.Where(k => !string.IsNullOrEmpty(k.Key) && k.Value != 0))
+            {
+                _disabledReasoningEfforts[kvp.Key] = kvp.Value;
+            }
         }
     }
 

@@ -10,6 +10,13 @@ namespace RimLLM_Framework.Mod;
 /// </summary>
 public static class RimLLMUIStyle
 {
+    /// <summary>
+    /// 以 <paramref name="value"/> 原樣替換翻譯裡的 {0}。帶參數的 Translate(arg) 會經 GrammarResolverSimple.Formatted 的
+    /// GenText.CapitalizeSentences，把模型名稱改成 Nvidia/...:Free（RimWorld 1.7）。
+    /// </summary>
+    internal static string TranslateVerbatim(string key, string value) =>
+        key.Translate().RawText.Replace("{0}", value, StringComparison.Ordinal);
+
     /// <summary>設定畫面的金色強調：選中項、段落標題；RimAgent 設定頁直接引用同一組色票。</summary>
     public static readonly Color Gold = new(0.94f, 0.78f, 0.45f);
     public static readonly Color SelectedFill = new(0.94f, 0.78f, 0.45f, 0.16f);

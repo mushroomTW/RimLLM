@@ -114,7 +114,8 @@ public static class GlobalConfigDrawer
                 new("RimLLM_ReasoningEffort_Auto".Translate(), () => { Settings.DefaultReasoningEffort = null; Settings.Write(); }),
                 new("RimLLM_ReasoningEffort_Low".Translate(), () => { Settings.DefaultReasoningEffort = Microsoft.Extensions.AI.ReasoningEffort.Low; Settings.Write(); }),
                 new("RimLLM_ReasoningEffort_Medium".Translate(), () => { Settings.DefaultReasoningEffort = Microsoft.Extensions.AI.ReasoningEffort.Medium; Settings.Write(); }),
-                new("RimLLM_ReasoningEffort_High".Translate(), () => { Settings.DefaultReasoningEffort = Microsoft.Extensions.AI.ReasoningEffort.High; Settings.Write(); })
+                new("RimLLM_ReasoningEffort_High".Translate(), () => { Settings.DefaultReasoningEffort = Microsoft.Extensions.AI.ReasoningEffort.High; Settings.Write(); }),
+                new("RimLLM_ReasoningEffort_ExtraHigh".Translate(), () => { Settings.DefaultReasoningEffort = Microsoft.Extensions.AI.ReasoningEffort.ExtraHigh; Settings.Write(); })
             ];
             Find.WindowStack.Add(new FloatMenu(options));
         }

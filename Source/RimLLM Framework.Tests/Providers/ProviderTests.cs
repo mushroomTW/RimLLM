@@ -925,6 +925,10 @@ public class MockSettings : IRimLLMSettings
 
     public void SetModelList(string providerId, List<string> models) => ModelLists[providerId] = models;
 
+    public HashSet<(string ProviderId, string Model, ReasoningEffort Effort)> DisabledReasoningEfforts = [];
+    public bool IsReasoningEffortDisabled(string providerId, string modelName, ReasoningEffort effort) =>
+        DisabledReasoningEfforts.Contains((providerId, modelName, effort));
+
     public Dictionary<string, int> ModelLevelOverrides = new(StringComparer.OrdinalIgnoreCase);
     public int GetModelLevelOverride(string modelName)
     {

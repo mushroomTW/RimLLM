@@ -7,7 +7,7 @@ using Verse;
 
 namespace RimLLM_Framework.Mod;
 
-/// <summary>逐模型設置頁：備援鏈上每個模型的分級覆寫與上下文上限手寫值，以及新增模型至備援鏈。</summary>
+/// <summary>逐模型設置頁：備援鏈上每個模型的分級覆寫、上下文上限手寫值與停用的思考強度，以及新增模型至備援鏈。</summary>
 public static class ModelSettingsDrawer
 {
     private static RimLLMFrameworkSettings Settings => RimLLMFrameworkMod.Settings;
@@ -23,7 +23,7 @@ public static class ModelSettingsDrawer
 
     public static float GetHeight(float width)
     {
-        return 280f + (RowCount() * 36f);
+        return 304f + (RowCount() * 36f);
     }
 
     /// <summary>備援鏈去空去重後的有序模型條目；舊存檔可能殘留重複，去重後才不會出現調了兩次的同一列。</summary>
@@ -45,6 +45,7 @@ public static class ModelSettingsDrawer
         else
         {
             string? entryToRemove = null;
+            DrawColumnHeaders(listing);
             for (int i = 0; i < entries.Count; i++)
             {
                 string entry = entries[i];
@@ -56,19 +57,18 @@ public static class ModelSettingsDrawer
                 }
 
                 bool hasModelName = ProviderIds.TrySplitModelId(entry, out string? providerId, out string? modelName);
-                float labelWidth = hasModelName ? (itemRect.width - 200f) : (itemRect.width - 50f);
+                float labelWidth = hasModelName ? (itemRect.width - EffortColumnRight - 10f) : (itemRect.width - 50f);
                 Rect labelRect = new(itemRect.x, itemRect.y, labelWidth, itemRect.height);
                 Widgets.Label(labelRect, $" <color=cyan>{entry}</color>");
 
                 // 純供應商條目沒有可調的模型級數值，只顯示名稱。
                 if (!hasModelName) continue;
 
-                DrawLevelButton(
-                    new Rect(itemRect.x + itemRect.width - 115f, itemRect.y, 70f, itemRect.height),
-                    modelName ?? string.Empty);
+                DrawLevelButton(ColumnRect(itemRect, LevelColumnRight), modelName ?? string.Empty);
                 DrawContextWindowButton(
-                    new Rect(itemRect.x + itemRect.width - 190f, itemRect.y, 70f, itemRect.height),
+                    ColumnRect(itemRect, ContextColumnRight),
                     entry ?? string.Empty, providerId ?? string.Empty, modelName ?? string.Empty);
+                DrawEffortFilterButton(ColumnRect(itemRect, EffortColumnRight), entry ?? string.Empty);
             }
 
             if (entryToRemove != null)
@@ -155,7 +155,7 @@ public static class ModelSettingsDrawer
             chain.Add(entry);
             Settings.FallbackChain = chain;
             Settings.Write();
-            Messages.Message("RimLLM_MsgModelAdded".Translate(entry), MessageTypeDefOf.PositiveEvent, historical: false);
+            Messages.Message(RimLLMUIStyle.TranslateVerbatim("RimLLM_MsgModelAdded", entry), MessageTypeDefOf.PositiveEvent, historical: false);
         }
     }
 
@@ -176,7 +176,7 @@ public static class ModelSettingsDrawer
 
         string modelBtnLabel = string.IsNullOrEmpty(addModelName) ? "RimLLM_SelectModelPlaceholder".Translate().ToString() : addModelName;
 
-        if (Widgets.ButtonText(addModBtn, "RimLLM_SelectModelBtn".Translate(modelBtnLabel)))
+        if (Widgets.ButtonText(addModBtn, RimLLMUIStyle.TranslateVerbatim("RimLLM_SelectModelBtn", modelBtnLabel)))
         {
             var models = Settings.GetModelList(addProviderId);
             Find.WindowStack.Add(new Dialog_SelectModel(models, (selectedM) => addModelName = selectedM, addProviderId));
@@ -215,6 +215,44 @@ public static class ModelSettingsDrawer
                 new("RimLLM_FallbackLevelHigh".Translate(), () => { Settings.SetModelLevelOverride(levelModel, 3); Settings.Write(); })
             ];
             Find.WindowStack.Add(new FloatMenu(options));
+        }
+    }
+
+    private const float ColumnWidth = 70f;
+    private const float EffortColumnRight = 265f;
+    private const float ContextColumnRight = 190f;
+    private const float LevelColumnRight = 115f;
+
+    /// <summary>模型列右側的欄位位置；欄位標題與按鈕共用，才不會各改各的而錯位。</summary>
+    private static Rect ColumnRect(Rect row, float offsetFromRight) =>
+        new(row.x + row.width - offsetFromRight, row.y, ColumnWidth, row.height);
+
+    private static void DrawColumnHeaders(Listing_Standard listing)
+    {
+        Rect rect = listing.GetRect(22f);
+        using (RimLLMUIStyle.With(TextAnchor.LowerCenter, GameFont.Tiny))
+        {
+            GUI.color = RimLLMUIStyle.Muted;
+            Widgets.Label(ColumnRect(rect, EffortColumnRight), "RimLLM_ColumnEfforts".Translate());
+            Widgets.Label(ColumnRect(rect, ContextColumnRight), "RimLLM_ColumnContextWindow".Translate());
+            Widgets.Label(ColumnRect(rect, LevelColumnRight), "RimLLM_ColumnLevel".Translate());
+            GUI.color = Color.white;
+        }
+    }
+
+    /// <summary>允許送出的思考強度：全部允許顯示「全部」，否則顯示停用幾項；點擊開啟勾選視窗。</summary>
+    private static void DrawEffortFilterButton(Rect rect, string entry)
+    {
+        int mask = Settings.GetDisabledReasoningEffortMask(entry);
+        TooltipHandler.TipRegion(rect, () => "RimLLM_EffortFilterTooltip".Translate(), System.StringComparer.Ordinal.GetHashCode(entry) ^ 0x5eff);
+
+        int disabledCount = System.Numerics.BitOperations.PopCount((uint)mask);
+        string label = disabledCount == 0
+            ? "RimLLM_EffortFilterAll".Translate().ToString()
+            : "RimLLM_EffortFilterSomeDisabled".Translate(disabledCount).ToString();
+        if (Widgets.ButtonText(rect, label))
+        {
+            Find.WindowStack.Add(new Dialog_ReasoningEfforts(entry));
         }
     }
 

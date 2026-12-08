@@ -321,6 +321,9 @@ public partial class RimLLMFrameworkSettings : ModSettings, IRimLLMSettings
     /// <summary>玩家手動填寫的上下文上限（"Provider:Model" → token 數），優先於 API 回報的值。</summary>
     private readonly Dictionary<string, int> _contextWindowOverrides = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>玩家停用的思考強度（"Provider:Model" → 以 <see cref="ReasoningEffort"/> 數值為位元的遮罩）。</summary>
+    private readonly Dictionary<string, int> _disabledReasoningEfforts = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly Dictionary<string, string> _embeddingModels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _embeddingEndpoints = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _embeddingApiKeys = new(StringComparer.Ordinal);
@@ -646,6 +649,7 @@ public partial class RimLLMFrameworkSettings : ModSettings, IRimLLMSettings
         {
             _fallbackChain.RemoveAll(e => e == entry);
             _contextWindowOverrides.Remove(entry);
+            _disabledReasoningEfforts.Remove(entry);
 
             if (!ProviderIds.TrySplitModelId(entry, out _, out string? modelName)) return;
             bool stillUsed = _fallbackChain.Exists(e =>
@@ -688,6 +692,38 @@ public partial class RimLLMFrameworkSettings : ModSettings, IRimLLMSettings
             {
                 _modelLevelOverrides[modelName] = Math.Min(level, 3);
             }
+        }
+    }
+
+    public bool IsReasoningEffortDisabled(string providerId, string modelName, ReasoningEffort effort)
+    {
+        if (string.IsNullOrEmpty(providerId) || string.IsNullOrEmpty(modelName)) return false;
+        lock (_settingsLock)
+        {
+            return _disabledReasoningEfforts.TryGetValue(providerId + ":" + modelName, out int mask) &&
+                   (mask & (1 << (int)effort)) != 0;
+        }
+    }
+
+    /// <summary><paramref name="entry"/> 為 "Provider:Model"。</summary>
+    internal void SetReasoningEffortDisabled(string entry, ReasoningEffort effort, bool disabled)
+    {
+        if (string.IsNullOrEmpty(entry)) return;
+        lock (_settingsLock)
+        {
+            _disabledReasoningEfforts.TryGetValue(entry, out int mask);
+            mask = disabled ? mask | (1 << (int)effort) : mask & ~(1 << (int)effort);
+            if (mask == 0) _disabledReasoningEfforts.Remove(entry);
+            else _disabledReasoningEfforts[entry] = mask;
+        }
+    }
+
+    internal int GetDisabledReasoningEffortMask(string entry)
+    {
+        if (string.IsNullOrEmpty(entry)) return 0;
+        lock (_settingsLock)
+        {
+            return _disabledReasoningEfforts.TryGetValue(entry, out int mask) ? mask : 0;
         }
     }
 

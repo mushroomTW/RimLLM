@@ -132,6 +132,40 @@ public class ResponsesApiTests
         });
     }
 
+    /// <summary>llama.cpp 非串流 /v1/responses 把思考放在 content[].reasoning_text、summary 為空，SDK 只讀 summary。</summary>
+    [Test]
+    public async Task NonStreamingReasoningTextContentIsPromoted()
+    {
+        _wire.ResponseBody =
+            "{\"id\":\"resp_3\",\"object\":\"response\",\"created_at\":1,\"status\":\"completed\",\"model\":\"m\",\"store\":false,\"output\":[" +
+            "{\"id\":\"rs_1\",\"summary\":[],\"type\":\"reasoning\",\"content\":[{\"text\":\"THI\",\"type\":\"reasoning_text\"},{\"text\":\"NK\",\"type\":\"reasoning_text\"}],\"encrypted_content\":\"\",\"status\":\"completed\"}," +
+            "{\"type\":\"message\",\"id\":\"msg_1\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\",\"annotations\":[]}]}]}";
+        _settings.ApiKeys[ProviderIds.OpenAICompatible] = "sk-test";
+        using IChatClient client = new OpenAICompatibleProvider(_settings).CreateChatClient(UniqueModel("qwen4"));
+
+        ChatResponse response = await client.GetResponseAsync(User());
+
+        Assert.That(_wire.LastRequestUrl, Does.EndWith("/responses"));
+        Assert.That(response.Messages.SelectMany(m => m.Contents).OfType<TextReasoningContent>().Single().Text, Is.EqualTo("THINK"));
+        Assert.That(response.Text, Is.EqualTo("ok"));
+    }
+
+    /// <summary>帶加密內容的推理會被續傳，Text 會變成送回的 summary；補上完整思考等於偽造摘要。</summary>
+    [Test]
+    public async Task ReasoningTextIsNotPromotedWhenEncryptedContentIsPresent()
+    {
+        _wire.ResponseBody =
+            "{\"id\":\"resp_4\",\"object\":\"response\",\"created_at\":1,\"status\":\"completed\",\"model\":\"m\",\"store\":false,\"output\":[" +
+            "{\"id\":\"rs_1\",\"summary\":[],\"type\":\"reasoning\",\"content\":[{\"text\":\"THINK\",\"type\":\"reasoning_text\"}],\"encrypted_content\":\"ENC\",\"status\":\"completed\"}," +
+            "{\"type\":\"message\",\"id\":\"msg_1\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"ok\",\"annotations\":[]}]}]}";
+        _settings.ApiKeys[ProviderIds.OpenAICompatible] = "sk-test";
+        using IChatClient client = new OpenAICompatibleProvider(_settings).CreateChatClient(UniqueModel("gpt-oss"));
+
+        ChatResponse response = await client.GetResponseAsync(User());
+
+        Assert.That(response.Messages.SelectMany(m => m.Contents).OfType<TextReasoningContent>().Single().Text, Is.Empty);
+    }
+
     [Test]
     public async Task ResponsesRequestCarriesEffortSummaryAndReasoningContext()
     {

@@ -142,7 +142,7 @@ public static class DecisionSettingsDrawer
                     string modelDisplay = string.IsNullOrEmpty(model)
                         ? "Default"
                         : RimLLMUIStyle.TruncateCached(model, Math.Max(24f, statusRect.width - 55f));
-                    statusText = "RimLLM_DecisionStatusActiveDetail".Translate(modelDisplay);
+                    statusText = RimLLMUIStyle.TranslateVerbatim("RimLLM_DecisionStatusActiveDetail", modelDisplay);
                     statusColor = RimLLMUIStyle.Success;
                 }
             }

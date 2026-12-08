@@ -82,6 +82,26 @@ public static class RimLLMReasoningSupport
         }
     }
 
+    /// <summary>
+    /// 記下此模型不接受某個強度字面值。與不接受思考參數分開記：llama.cpp 的 chat template 只拒絕
+    /// 未列出的等級（例如只收 low/high/xhigh），其餘等級照常可用。
+    /// </summary>
+    internal static bool MarkEffortUnsupported(string providerId, string model, string effortLiteral)
+    {
+        lock (Gate)
+        {
+            return Unsupported.Add(BuildKey("l", providerId, model) + "|" + effortLiteral);
+        }
+    }
+
+    internal static bool IsEffortUnsupported(string providerId, string model, string effortLiteral)
+    {
+        lock (Gate)
+        {
+            return Unsupported.Contains(BuildKey("l", providerId, model) + "|" + effortLiteral);
+        }
+    }
+
     /// <summary>記下此模型不接受 temperature。回傳 true 代表這是新資訊。</summary>
     public static bool MarkTemperatureUnsupported(string providerId, string model)
     {

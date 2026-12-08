@@ -28,6 +28,36 @@ public class FallbackRemovalAndCompatStateTests
     }
 
     [Test]
+    public void DisabledReasoningEfforts_AreScopedToEntryAndClearedOnRemoval()
+    {
+        var settings = new RimLLMFrameworkSettings();
+        settings.FallbackChain = ["OpenAICompatible:qwen4", "OpenRouter:qwen4"];
+        settings.SetReasoningEffortDisabled("OpenAICompatible:qwen4", Microsoft.Extensions.AI.ReasoningEffort.Medium, disabled: true);
+
+        ClassicAssert.IsTrue(settings.IsReasoningEffortDisabled("OpenAICompatible", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.Medium));
+        ClassicAssert.IsFalse(settings.IsReasoningEffortDisabled("OpenAICompatible", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.High));
+        ClassicAssert.IsFalse(settings.IsReasoningEffortDisabled("OpenRouter", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.Medium));
+
+        settings.RemoveFallbackEntry("OpenAICompatible:qwen4");
+        ClassicAssert.IsFalse(settings.IsReasoningEffortDisabled("OpenAICompatible", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.Medium));
+    }
+
+    [Test]
+    public void DisabledReasoningEfforts_SurviveSettingsJsonRoundTrip()
+    {
+        var saved = new RimLLMFrameworkSettings();
+        saved.SetReasoningEffortDisabled("OpenAICompatible:qwen4", Microsoft.Extensions.AI.ReasoningEffort.Medium, disabled: true);
+        saved.SetReasoningEffortDisabled("OpenAICompatible:qwen4", Microsoft.Extensions.AI.ReasoningEffort.None, disabled: true);
+
+        var loaded = new RimLLMFrameworkSettings();
+        loaded.ApplySettingsJson(saved.BuildSettingsJson());
+
+        ClassicAssert.AreEqual(saved.GetDisabledReasoningEffortMask("OpenAICompatible:qwen4"), loaded.GetDisabledReasoningEffortMask("OpenAICompatible:qwen4"));
+        ClassicAssert.IsTrue(loaded.IsReasoningEffortDisabled("OpenAICompatible", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.None));
+        ClassicAssert.IsFalse(loaded.IsReasoningEffortDisabled("OpenAICompatible", "qwen4", Microsoft.Extensions.AI.ReasoningEffort.High));
+    }
+
+    [Test]
     public void RemoveFallbackEntry_ClearsLevelOverrideOnlyWhenNoOtherEntryUsesModel()
     {
         var settings = new RimLLMFrameworkSettings();

@@ -39,3 +39,5 @@ RimLLM_Framework.Mod.RimLLMTelemetryStore.TotalCacheWriteTokens.get -> long
 RimLLM_Framework.Mod.RimLLMTelemetryStore.TotalCacheWriteTokens.set -> void
 RimLLM_Framework.Mod.RimLLMTelemetryStore.TotalReasoningTokens.get -> long
 RimLLM_Framework.Mod.RimLLMTelemetryStore.TotalReasoningTokens.set -> void
+RimLLM_Framework.IRimLLMSettings.IsReasoningEffortDisabled(string! providerId, string! modelName, Microsoft.Extensions.AI.ReasoningEffort effort) -> bool
+RimLLM_Framework.Mod.RimLLMFrameworkSettings.IsReasoningEffortDisabled(string! providerId, string! modelName, Microsoft.Extensions.AI.ReasoningEffort effort) -> bool

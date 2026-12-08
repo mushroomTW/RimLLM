@@ -367,6 +367,174 @@ public class ReasoningDialectTests
         ClassicAssert.IsNull(JsonNode.Parse(provider.WireHandler.RequestBodies[3]).AsObject()["reasoning_effort"]);
     }
 
+    /// <summary>
+    /// llama.cpp 的 chat template 只收部分等級，拒絕 medium 時會列出支援等級。
+    /// 先前一次 400 就把整個模型記成不吃思考參數，Low／High 從此都送不出去。
+    /// </summary>
+    [Test]
+    public void LevelRejectionWithSupportedList_RetriesNearestLevelAndKeepsOtherLevels()
+    {
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+        provider.WireHandler.ScriptResponse(
+            HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"reasoning_effort \\\"medium\\\" is not supported by the chat template, supported levels: low, high, xhigh\"}}");
+
+        string text = provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Medium } },
+            "qwen4").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual("ok", text);
+        ClassicAssert.AreEqual(2, provider.WireHandler.RequestBodies.Count);
+        ClassicAssert.AreEqual("medium", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[0]).AsObject()["reasoning_effort"]);
+        ClassicAssert.AreEqual("low", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[1]).AsObject()["reasoning_effort"],
+            "距離相同時改送較低的等級");
+        ClassicAssert.IsFalse(RimLLMReasoningSupport.IsReasoningUnsupported("OpenAI", "qwen4"), "某等級不支援不等於不吃思考參數");
+
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.High } },
+            "qwen4").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual(3, provider.WireHandler.RequestBodies.Count);
+        ClassicAssert.AreEqual("high", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[2]).AsObject()["reasoning_effort"]);
+    }
+
+    [Test]
+    public void LevelRejectionNamingTheLevelWithoutList_StepsToNearestLevel()
+    {
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+        provider.WireHandler.ScriptResponse(
+            HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"reasoning_effort 'xhigh' is not available for this model\"}}");
+
+        string text = provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.ExtraHigh } },
+            "o5-preview").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual("ok", text);
+        ClassicAssert.AreEqual("xhigh", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[0]).AsObject()["reasoning_effort"]);
+        ClassicAssert.AreEqual("high", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[1]).AsObject()["reasoning_effort"]);
+        ClassicAssert.IsFalse(RimLLMReasoningSupport.IsReasoningUnsupported("OpenAI", "o5-preview"));
+    }
+
+    /// <summary>某個等級被拒後，關閉指令仍要送：分類器靠 Off 省 token，實測 Off 從 2 token 變成 34 token。</summary>
+    [Test]
+    public void LevelRejectionDoesNotBlockDisable()
+    {
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+        provider.WireHandler.ScriptResponse(
+            HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"reasoning_effort \\\"medium\\\" is not supported by the chat template, supported levels: low, high, xhigh\"}}");
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Medium } },
+            "qwen4").GetAwaiter().GetResult();
+
+        provider.GenerateAsync(UserMessages, new RimLLMChatOptions { DisableReasoning = true }, "qwen4").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual("none", (string)JsonNode.Parse(provider.InterceptedPayload).AsObject()["reasoning_effort"]);
+    }
+
+    /// <summary>整個參數被拒的模型多半也拒收 none，而回應不一定帶 reasoning 字樣讓框架學到後重打。</summary>
+    [Test]
+    public void ReasoningUnsupportedModelDoesNotReceiveDisable()
+    {
+        RimLLMReasoningSupport.MarkReasoningUnsupported("OpenAI", "some-legacy-model");
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+
+        provider.GenerateAsync(UserMessages, new RimLLMChatOptions { DisableReasoning = true }, "some-legacy-model").GetAwaiter().GetResult();
+
+        ClassicAssert.IsNull(JsonNode.Parse(provider.InterceptedPayload).AsObject()["reasoning_effort"]);
+    }
+
+    /// <summary>OpenAI 式訊息沒有清單時，尾段只剩被拒的等級；先前把它當清單而把其他等級全記成不支援。</summary>
+    [Test]
+    public void RejectionNamingOnlyTheSentLevel_KeepsOtherLevels()
+    {
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+        provider.WireHandler.ScriptResponse(
+            HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"Unsupported value: 'reasoning_effort' does not support 'medium' with this model.\"}}");
+
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Medium } },
+            "o5-preview").GetAwaiter().GetResult();
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.High } },
+            "o5-preview").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual(3, provider.WireHandler.RequestBodies.Count);
+        ClassicAssert.AreEqual("low", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[1]).AsObject()["reasoning_effort"]);
+        ClassicAssert.AreEqual("high", (string)JsonNode.Parse(provider.WireHandler.RequestBodies[2]).AsObject()["reasoning_effort"]);
+    }
+
+    /// <summary>模型名稱裡的等級字樣（-high）不算點名等級，否則一次請求會逐級連吃 400。</summary>
+    [Test]
+    public void LevelWordInsideModelName_IsTreatedAsWholeParameterRejection()
+    {
+        var provider = new TestOpenAIProvider(SettingsWithKey("OpenAI"));
+        provider.WireHandler.ScriptResponse(
+            HttpStatusCode.BadRequest,
+            "{\"error\":{\"message\":\"reasoning_effort is not available for model gpt-oss-20b-high\"}}");
+
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.High } },
+            "gpt-oss-20b-high").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual(2, provider.WireHandler.RequestBodies.Count);
+        ClassicAssert.IsNull(JsonNode.Parse(provider.WireHandler.RequestBodies[1]).AsObject()["reasoning_effort"]);
+        ClassicAssert.IsTrue(RimLLMReasoningSupport.IsReasoningUnsupported("OpenAI", "gpt-oss-20b-high"));
+    }
+
+    [Test]
+    public void PlayerDisabledLevels_AreReplacedByNearestEnabledLevel()
+    {
+        var settings = SettingsWithKey("OpenAI");
+        settings.DisabledReasoningEfforts.Add(("OpenAI", "qwen4", ReasoningEffort.Medium));
+        settings.DisabledReasoningEfforts.Add(("OpenAI", "qwen4", ReasoningEffort.Low));
+        settings.DisabledReasoningEfforts.Add(("OpenAI", "qwen4", ReasoningEffort.None));
+        var provider = new TestOpenAIProvider(settings);
+
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Medium } },
+            "qwen4").GetAwaiter().GetResult();
+        ClassicAssert.AreEqual("high", (string)JsonNode.Parse(provider.InterceptedPayload).AsObject()["reasoning_effort"]);
+
+        provider.GenerateAsync(UserMessages, new RimLLMChatOptions { DisableReasoning = true }, "qwen4").GetAwaiter().GetResult();
+        ClassicAssert.IsNull(JsonNode.Parse(provider.InterceptedPayload).AsObject()["reasoning_effort"],
+            "停用「關閉」時，關閉指令要被忽略");
+    }
+
+    [Test]
+    public void ParseSupportedEffortLiterals_ReadsListsAfterSupportKeyword()
+    {
+        CollectionAssert.AreEquivalent(new[] { "low", "high", "xhigh" },
+            OpenAIProvider.ParseSupportedEffortLiterals("reasoning_effort \"medium\" is not supported by the chat template, supported levels: low, high, xhigh", "medium"));
+        CollectionAssert.AreEquivalent(new[] { "low", "medium", "high" },
+            OpenAIProvider.ParseSupportedEffortLiterals("Unsupported value: 'reasoning_effort' does not support 'xhigh' with this model. Supported values are: 'low', 'medium', and 'high'.", "xhigh"));
+        ClassicAssert.IsNull(OpenAIProvider.ParseSupportedEffortLiterals("reasoning_effort 'medium' is not supported", "medium"));
+        ClassicAssert.IsNull(OpenAIProvider.ParseSupportedEffortLiterals("Unsupported value: 'reasoning_effort' does not support 'medium' with this model.", "medium"));
+    }
+
+    [Test]
+    public void QwenExtraHighUsesLargerThinkingBudget()
+    {
+        var provider = new TestQwenProvider(SettingsWithKey(ProviderIds.Qwen));
+
+        provider.GenerateAsync(
+            UserMessages,
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.ExtraHigh } },
+            "qwen-plus").GetAwaiter().GetResult();
+
+        ClassicAssert.AreEqual(8192, (int)JsonNode.Parse(provider.InterceptedPayload).AsObject()["thinking_budget"]);
+    }
+
     [Test]
     public void RememberedRejectionSkipsTheParameterOnLaterRequests()
     {

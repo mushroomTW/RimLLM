@@ -358,7 +358,6 @@ public class OpenAIProvider : ILLMProvider
     // 思考參數一律由 Patch 掌控，不交給 MEAI 的 ChatOptions.Reasoning：後者只會序列化成 OpenAI 的 reasoning_effort，表達不了其他家的方言。
     private void ApplyReasoningAndSampling(ChatOptions? requestOptions, string model, ChatOptions options, string? responseFormatJson)
     {
-        ReasoningEffort? effort = requestOptions?.Reasoning?.Effort;
         string? effortLiteral = ResolveOutgoingEffortLiteral(requestOptions, model);
         bool thinkingEnabled = effortLiteral != null && effortLiteral != "none";
         // 把這次實際送出的字面值記在請求上。事後判讀 400 要看的是「送了什麼」，不能重算：
@@ -407,7 +406,7 @@ public class OpenAIProvider : ILLMProvider
 
             if (effortLiteral == null) return chatCompletionOptions;
 
-            ApplyReasoningPatch(chatCompletionOptions, format, effortLiteral, thinkingEnabled, effort);
+            ApplyReasoningPatch(chatCompletionOptions, format, effortLiteral, thinkingEnabled);
 
             return chatCompletionOptions;
         };
@@ -417,8 +416,7 @@ public class OpenAIProvider : ILLMProvider
         ChatCompletionOptions chatCompletionOptions,
         ReasoningWireFormat format,
         string effortLiteral,
-        bool thinkingEnabled,
-        ReasoningEffort? effort)
+        bool thinkingEnabled)
     {
         switch (format)
         {
@@ -450,10 +448,10 @@ public class OpenAIProvider : ILLMProvider
             case ReasoningWireFormat.EnableThinkingFlag:
                 chatCompletionOptions.Patch.Set(
                     OpenAIPatchPaths.EnableThinking, thinkingEnabled);
-                if (thinkingEnabled && effort.HasValue)
+                if (thinkingEnabled)
                 {
                     chatCompletionOptions.Patch.Set(
-                        OpenAIPatchPaths.ThinkingBudget, ResolveThinkingBudget(effort.Value));
+                        OpenAIPatchPaths.ThinkingBudget, ResolveThinkingBudget(effortLiteral));
                 }
                 break;
         }
@@ -471,30 +469,60 @@ public class OpenAIProvider : ILLMProvider
     /// <summary>算出這次請求實際送出的強度字面值；null 代表不干預。組裝請求與事後判讀 400 共用本函式，兩邊對「送了什麼」才不會分歧。</summary>
     private string? ResolveOutgoingEffortLiteral(ChatOptions? requestOptions, string model)
     {
-        bool reasoningAllowed = ReasoningFormat != ReasoningWireFormat.None &&
-                                !IsKnownNonReasoningModel(model) &&
-                                !RimLLMReasoningSupport.IsReasoningUnsupported(ProviderId, model);
-        if (!reasoningAllowed) return null;
+        // 「不吃思考參數」只在服務端拒絕整個參數時才記（單一等級被拒另記於 IsEffortUnsupported），
+        // 這時連 none 也不送：對方多半同樣拒收，而回應不一定帶 reasoning 字樣讓框架學到後重打。
+        if (ReasoningFormat == ReasoningWireFormat.None || IsKnownNonReasoningModel(model) ||
+            RimLLMReasoningSupport.IsReasoningUnsupported(ProviderId, model))
+        {
+            return null;
+        }
 
         if (ResolveDisableReasoning(requestOptions))
         {
-            // 關不掉的模型（靜態宣告或服務端拒絕過）：沿用 Grok 的作法靜默忽略關閉指令，
+            // 關不掉的模型（靜態宣告、服務端拒絕過或玩家停用）：沿用 Grok 的作法靜默忽略關閉指令，
             // 不送任何思考參數，也不改送強度。
             bool canDisable = SupportsDisablingReasoning &&
-                              !RimLLMReasoningSupport.IsDisableUnsupported(ProviderId, model);
+                              !RimLLMReasoningSupport.IsDisableUnsupported(ProviderId, model) &&
+                              !Settings.IsReasoningEffortDisabled(ProviderId, model, ReasoningEffort.None);
             return canDisable ? "none" : null;
         }
 
         ReasoningEffort? effort = requestOptions?.Reasoning?.Effort;
-        return effort.HasValue ? MapEffortLiteral(effort.Value) : null;
+        return effort.HasValue ? ResolveAllowedEffortLiteral(effort.Value, model) : null;
     }
 
-    private static int ResolveThinkingBudget(ReasoningEffort effort)
+    private static readonly ReasoningEffort[] EffortLadder =
+        [ReasoningEffort.Low, ReasoningEffort.Medium, ReasoningEffort.High, ReasoningEffort.ExtraHigh];
+
+    /// <summary>每個要求強度的候選順序：由近到遠，距離相同取較低者（成本較低）。</summary>
+    private static readonly int[][] EffortSearchOrder =
+    [
+        .. Enumerable.Range(0, EffortLadder.Length).Select(index => Enumerable.Range(0, EffortLadder.Length)
+            .OrderBy(i => Math.Abs(i - index)).ThenBy(i => i).ToArray())
+    ];
+
+    /// <summary>玩家停用或服務端拒絕的強度改送最接近的可用強度；全都不可用時不送。</summary>
+    private string? ResolveAllowedEffortLiteral(ReasoningEffort requested, string model)
     {
-        if (effort == ReasoningEffort.Low) return 1024;
-        if (effort == ReasoningEffort.Medium) return 2048;
-        return 4096;
+        int index = Array.IndexOf(EffortLadder, requested);
+        if (index < 0) return null;
+        foreach (int i in EffortSearchOrder[index])
+        {
+            ReasoningEffort candidate = EffortLadder[i];
+            if (Settings.IsReasoningEffortDisabled(ProviderId, model, candidate)) continue;
+            string? literal = MapEffortLiteral(candidate);
+            if (literal != null && !RimLLMReasoningSupport.IsEffortUnsupported(ProviderId, model, literal)) return literal;
+        }
+        return null;
     }
+
+    private static int ResolveThinkingBudget(string effortLiteral) => effortLiteral switch
+    {
+        "low" => 1024,
+        "medium" => 2048,
+        "xhigh" => 8192,
+        _ => 4096
+    };
 
     private static ReadOnlySpan<byte> StreamingReasoningPath => "$.choices[0].delta.reasoning"u8;
     private static ReadOnlySpan<byte> ResponseReasoningPath => "$.choices[0].message.reasoning"u8;
@@ -522,6 +550,34 @@ public class OpenAIProvider : ILLMProvider
         if (response.Messages.Any(m => m.Contents.Any(c => c is TextReasoningContent))) return;
         if (!raw.Patch.TryGetValue(ResponseReasoningPath, out string? reasoning) || string.IsNullOrEmpty(reasoning)) return;
         response.Messages[response.Messages.Count - 1].Contents.Insert(0, new TextReasoningContent(reasoning));
+    }
+
+    /// <summary>
+    /// 把 Responses 推理項目的 <c>content[].text</c>（reasoning_text）補進空的 <see cref="TextReasoningContent"/>（非串流）。
+    /// </summary>
+    /// <remarks>
+    /// SDK 補救：OpenAI 2.15.0 的 ReasoningResponseItem 只解析 <c>summary</c>，<c>content</c> 留在 Patch；
+    /// Microsoft.Extensions.AI.OpenAI 11.0.1 非串流只取 GetSummaryText()（串流有處理 reasoning_text.delta）。
+    /// 重現：llama.cpp 非串流 /v1/responses 回傳 summary 為空、思考放在 content，Text 為空字串。SDK 升級後需重新驗證。
+    /// 帶加密內容的項目不補：ReasoningReplay 會把 Text 當成 summary 連同加密內容送回，補上的完整思考會變成偽造的摘要。
+    /// </remarks>
+    internal static void PromoteReasoningText(ChatResponse response)
+    {
+        foreach (TextReasoningContent reasoning in response.Messages.SelectMany(m => m.Contents).OfType<TextReasoningContent>())
+        {
+            if (!string.IsNullOrEmpty(reasoning.Text) || reasoning.RawRepresentation is not ReasoningResponseItem item ||
+                !string.IsNullOrEmpty(item.EncryptedContent) ||
+                !item.Patch.TryGetJson("$.content"u8, out ReadOnlyMemory<byte> json) || json.IsEmpty)
+            {
+                continue;
+            }
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array) continue;
+            reasoning.Text = string.Concat(document.RootElement.EnumerateArray()
+                .Select(part => part.ValueKind == JsonValueKind.Object &&
+                                part.TryGetProperty("text", out JsonElement text) &&
+                                text.ValueKind == JsonValueKind.String ? text.GetString() : null));
+        }
     }
 
     private static void AddCacheWriteTokens(UsageDetails? usage, ResponseResult? response)
@@ -568,6 +624,7 @@ public class OpenAIProvider : ILLMProvider
                     if (attempt.UsesResponses)
                     {
                         ThrowIfFailed(response.RawRepresentation, response.Messages.SelectMany(m => m.Contents));
+                        PromoteReasoningText(response);
                         AddCacheWriteTokens(response.Usage, response.RawRepresentation as ResponseResult);
                         ReasoningReplay.CaptureResponses(response.Messages.SelectMany(m => m.Contents), attempt.Origin);
                     }
@@ -862,10 +919,9 @@ public class OpenAIProvider : ILLMProvider
                     learned = true;
                 }
             }
-            else if (sentEffort != null && RimLLMReasoningSupport.MarkReasoningUnsupported(ProviderId, model))
+            else if (sentEffort != null)
             {
-                RimLLMLog.Warning($"[RimLLM] Model {model} on {ProviderId} rejected reasoning parameters; they will no longer be sent to it.");
-                learned = true;
+                learned = MarkRejectedEffort(model, sentEffort, exception.RawDetectionText ?? exception.Message);
             }
         }
 
@@ -886,6 +942,78 @@ public class OpenAIProvider : ILLMProvider
         }
 
         return learned;
+    }
+
+    private static readonly string[] KnownEffortLiterals = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+    /// <summary>
+    /// 只拒絕某個等級時（錯誤訊息列出支援等級，或以引號點名送出的等級）只記該等級，下次改送最接近的等級；
+    /// 看不出是哪個等級時才當成整個模型不吃思考參數。要求引號是因為模型名稱（gpt-oss-20b-high）或
+    /// 回顯的請求參數也會含等級字樣，誤判會讓一次請求連吃數個 400。
+    /// </summary>
+    private bool MarkRejectedEffort(string model, string sentEffort, string detectionText)
+    {
+        HashSet<string>? supported = ParseSupportedEffortLiterals(detectionText, sentEffort);
+        bool levelSpecific = supported != null || ContainsQuoted(detectionText, sentEffort);
+        if (!levelSpecific)
+        {
+            if (!RimLLMReasoningSupport.MarkReasoningUnsupported(ProviderId, model)) return false;
+            RimLLMLog.Warning($"[RimLLM] Model {model} on {ProviderId} rejected reasoning parameters; they will no longer be sent to it.");
+            return true;
+        }
+
+        bool learned = RimLLMReasoningSupport.MarkEffortUnsupported(ProviderId, model, sentEffort);
+        if (supported != null)
+        {
+            foreach (string literal in KnownEffortLiterals.Where(l => l != "none" && !supported.Contains(l)))
+            {
+                learned |= RimLLMReasoningSupport.MarkEffortUnsupported(ProviderId, model, literal);
+            }
+        }
+        if (learned)
+        {
+            RimLLMLog.Warning($"[RimLLM] Model {model} on {ProviderId} rejected reasoning effort '{sentEffort}'; the nearest supported effort will be sent instead.");
+        }
+        return learned;
+    }
+
+    /// <summary>
+    /// 從錯誤訊息最後一個 "support" 之後擷取等級清單，例如 llama.cpp 的 <c>supported levels: low, high, xhigh</c>、
+    /// OpenAI 的 <c>Supported values are: 'low', 'medium', and 'high'.</c>；沒有清單時回傳 null。
+    /// 被拒的等級本身不算清單：<c>does not support 'medium' with this model</c> 的尾段只剩 medium，
+    /// 若當成清單會把其他等級全記成不支援。
+    /// </summary>
+    internal static HashSet<string>? ParseSupportedEffortLiterals(string? text, string sentEffort)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        int index = text.LastIndexOf("support", StringComparison.OrdinalIgnoreCase);
+        if (index < 0) return null;
+        string tail = text.Substring(index + "support".Length);
+        var found = new HashSet<string>(
+            KnownEffortLiterals.Where(l => l != sentEffort && ContainsWord(tail, l)), StringComparer.Ordinal);
+        return found.Count > 0 ? found : null;
+    }
+
+    private static bool ContainsQuoted(string text, string word) =>
+        text.Contains("'" + word + "'", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("\"" + word + "\"", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("`" + word + "`", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>連字號、底線、斜線視為字的一部分，模型名稱裡的 -high 才不會被當成等級。</summary>
+    private static bool ContainsWord(string text, string word)
+    {
+        int start = 0;
+        while ((start = text.IndexOf(word, start, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            int end = start + word.Length;
+            bool leftOk = start == 0 || !IsWordChar(text[start - 1]);
+            bool rightOk = end == text.Length || !IsWordChar(text[end]);
+            if (leftOk && rightOk) return true;
+            start = end;
+        }
+        return false;
+
+        static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c is '-' or '_' or '/';
     }
 
     /// <summary>

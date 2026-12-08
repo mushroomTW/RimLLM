@@ -43,7 +43,7 @@
   <RimLLM_FallbackExplanation>當呼叫 SDK 時，框架將依此清單順序嘗試，前一項失敗則嘗試下一項。</RimLLM_FallbackExplanation>
   <RimLLM_FallbackEmptyWarning>&lt;color=yellow&gt;目前 Fallback 鏈為空，請到「模型設置」分頁新增！&lt;/color&gt;</RimLLM_FallbackEmptyWarning>
   <RimLLM_AddToFallbackTitle><b>新增模型至 Fallback 鏈</b></RimLLM_AddToFallbackTitle>
-  <RimLLM_ModelsExplanation>微調備援鏈上每個模型：分級（影響 LowestCost 路由與 MinFallbackLevel 過濾）與上下文上限（標 * 的手動值優先於 API 回報值）。</RimLLM_ModelsExplanation>
+  <RimLLM_ModelsExplanation>微調備援鏈上每個模型：分級（影響 LowestCost 路由與 MinFallbackLevel 過濾）與上下文上限（標 * 的手動值優先於 API 回報值），以及允許送給它的思考強度。</RimLLM_ModelsExplanation>
   <RimLLM_ModelsEmptyWarning>&lt;color=yellow&gt;備援鏈目前沒有模型，請在下方新增；或到「連接 AI」一鍵自動設定。&lt;/color&gt;</RimLLM_ModelsEmptyWarning>
   <RimLLM_ConfirmRemoveModel>要將 {0} 從備援鏈移除嗎？它的分級與上下文上限設定也會一併清除。</RimLLM_ConfirmRemoveModel>
   <RimLLM_SelectProviderBtn>供應商: {0}</RimLLM_SelectProviderBtn>
@@ -97,6 +97,14 @@
   <RimLLM_ReasoningEffort_Medium>中</RimLLM_ReasoningEffort_Medium>
   <RimLLM_ReasoningEffort_High>高</RimLLM_ReasoningEffort_High>
   <RimLLM_ReasoningEffort_None>關閉</RimLLM_ReasoningEffort_None>
+  <RimLLM_ReasoningEffort_ExtraHigh>極高</RimLLM_ReasoningEffort_ExtraHigh>
+  <RimLLM_EffortFilterTooltip>沒勾選的思考強度不會送給這個模型，改送最接近的已勾選強度；取消勾選「關閉」時，關閉思考的要求會被忽略。</RimLLM_EffortFilterTooltip>
+  <RimLLM_EffortFilterAll>全部允許</RimLLM_EffortFilterAll>
+  <RimLLM_EffortFilterSomeDisabled>停用 {0} 項</RimLLM_EffortFilterSomeDisabled>
+  <RimLLM_EffortDialogTitle>{0} 允許的思考強度</RimLLM_EffortDialogTitle>
+  <RimLLM_ColumnEfforts>思考強度</RimLLM_ColumnEfforts>
+  <RimLLM_ColumnContextWindow>上下文</RimLLM_ColumnContextWindow>
+  <RimLLM_ColumnLevel>分級</RimLLM_ColumnLevel>
   <RimLLM_NoEnabledProviders>無已啟用的供應商 (請先至設定頁面啟用！)</RimLLM_NoEnabledProviders>
   <RimLLM_ClearRequestsBtn>清除歷史記錄</RimLLM_ClearRequestsBtn>
   <RimLLM_MsgLogsCleared>最近請求歷史記錄已清除。</RimLLM_MsgLogsCleared>

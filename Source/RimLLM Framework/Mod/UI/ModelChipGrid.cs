@@ -112,7 +112,7 @@ internal static class ModelChipGrid
             new("RimLLM_ClickToCopyMenu".Translate(), () =>
             {
                 GUIUtility.systemCopyBuffer = model;
-                Messages.Message("RimLLM_CopiedToClipboard".Translate(model), MessageTypeDefOf.TaskCompletion, historical: false);
+                Messages.Message(RimLLMUIStyle.TranslateVerbatim("RimLLM_CopiedToClipboard", model), MessageTypeDefOf.TaskCompletion, historical: false);
             })
         };
         Find.WindowStack.Add(new FloatMenu(options));

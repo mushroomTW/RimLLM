@@ -382,7 +382,8 @@ public static partial class ChatTestDrawer
                 new(ReasoningEffortAutoKey.Translate(), () => { chatReasoningEffort = null; }),
                 new("RimLLM_ReasoningEffort_Low".Translate(), () => { chatReasoningEffort = ReasoningEffort.Low; }),
                 new("RimLLM_ReasoningEffort_Medium".Translate(), () => { chatReasoningEffort = ReasoningEffort.Medium; }),
-                new("RimLLM_ReasoningEffort_High".Translate(), () => { chatReasoningEffort = ReasoningEffort.High; })
+                new("RimLLM_ReasoningEffort_High".Translate(), () => { chatReasoningEffort = ReasoningEffort.High; }),
+                new("RimLLM_ReasoningEffort_ExtraHigh".Translate(), () => { chatReasoningEffort = ReasoningEffort.ExtraHigh; })
             ];
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -476,13 +477,13 @@ public static partial class ChatTestDrawer
 
         if (hovered)
         {
-            TooltipHandler.TipRegion(modelRect, "RimLLM_ChatModelBadgeTooltip".Translate(modelId));
+            TooltipHandler.TipRegion(modelRect, RimLLMUIStyle.TranslateVerbatim("RimLLM_ChatModelBadgeTooltip", modelId));
         }
 
         if (Widgets.ButtonInvisible(modelRect))
         {
             GUIUtility.systemCopyBuffer = modelId;
-            Messages.Message("RimLLM_CopiedToClipboard".Translate(modelId), MessageTypeDefOf.TaskCompletion, historical: false);
+            Messages.Message(RimLLMUIStyle.TranslateVerbatim("RimLLM_CopiedToClipboard", modelId), MessageTypeDefOf.TaskCompletion, historical: false);
         }
 
         curX += modelW;

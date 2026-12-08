@@ -32,7 +32,7 @@ public class Dialog_SetContextWindow : Window
 
     public override void DoWindowContents(Rect inRect)
     {
-        Widgets.Label(new Rect(0f, 0f, inRect.width, 30f), "RimLLM_ContextWindowDialogTitle".Translate(_entry));
+        Widgets.Label(new Rect(0f, 0f, inRect.width, 30f), RimLLMUIStyle.TranslateVerbatim("RimLLM_ContextWindowDialogTitle", _entry));
         Widgets.Label(new Rect(0f, 32f, inRect.width, 50f), "RimLLM_ContextWindowDialogHint".Translate());
 
         Widgets.TextFieldNumeric(new Rect(0f, 88f, inRect.width, 30f), ref _tokens, ref _buffer, 0f, MaxTokens);

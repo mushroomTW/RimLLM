@@ -165,7 +165,7 @@ public static class EmbeddingSettingsDrawer
                     string modelDisplay = string.IsNullOrEmpty(model)
                         ? "Default"
                         : RimLLMUIStyle.TruncateCached(model, Math.Max(24f, statusRect.width - 55f));
-                    statusText = "RimLLM_EmbeddingStatusActiveDetail".Translate(modelDisplay);
+                    statusText = RimLLMUIStyle.TranslateVerbatim("RimLLM_EmbeddingStatusActiveDetail", modelDisplay);
                     statusColor = RimLLMUIStyle.Success;
                 }
             }

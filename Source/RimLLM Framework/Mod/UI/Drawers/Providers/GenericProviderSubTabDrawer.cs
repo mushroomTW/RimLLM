@@ -389,7 +389,7 @@ public static class GenericProviderSubTabDrawer
                     chain.Add(entry);
                     Settings.FallbackChain = chain;
                     Settings.Write();
-                    Messages.Message("RimLLM_MsgModelAdded".Translate(entry), MessageTypeDefOf.PositiveEvent, historical: false);
+                    Messages.Message(RimLLMUIStyle.TranslateVerbatim("RimLLM_MsgModelAdded", entry), MessageTypeDefOf.PositiveEvent, historical: false);
                 }
             })
         };

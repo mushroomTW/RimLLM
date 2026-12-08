@@ -80,6 +80,12 @@ public interface IRimLLMSettings
     int GetModelLevelOverride(string modelName);
 
     /// <summary>
+    /// 玩家是否停用了此模型的某個思考強度。停用的強度不會送出，改送最接近的未停用強度；
+    /// 停用 <see cref="ReasoningEffort.None"/> 時，關閉思考的要求會被忽略。
+    /// </summary>
+    bool IsReasoningEffortDisabled(string providerId, string modelName, ReasoningEffort effort);
+
+    /// <summary>
     /// 最大並行限制。
     /// </summary>
     int MaxConcurrentRequests { get; }

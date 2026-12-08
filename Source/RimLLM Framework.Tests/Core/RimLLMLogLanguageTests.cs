@@ -96,7 +96,7 @@ public partial class RimLLMLogLanguageTests
     }
 
     /// <summary>從本測試檔的編譯期路徑往上找，測試輸出到其他目錄（例如 <c>dotnet test -o</c>）時也找得到。</summary>
-    private static string FindSourceRoot([CallerFilePath] string testFile = "")
+    internal static string FindSourceRoot([CallerFilePath] string testFile = "")
     {
         for (var dir = new DirectoryInfo(Path.GetDirectoryName(testFile)); dir != null; dir = dir.Parent)
         {
