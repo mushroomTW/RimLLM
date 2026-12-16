@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimLLM - In-Game Tests</name>
+  <author>綠菇</author>
+  <packageId>GreenMushroom.RimLLM.InGameTests</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Development-only SmashPhil DevTools integration tests for RimLLM. Not for players.</description>
+  <modDependencies>
+    <li>
+      <packageId>GreenMushroom.RimLLM</packageId>
+      <displayName>RimLLM</displayName>
+      <downloadUrl>https://github.com/mushroomTW/RimLLM-Framework</downloadUrl>
+    </li>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>GreenMushroom.RimLLM</li>
+  </loadAfter>
+</ModMetaData>

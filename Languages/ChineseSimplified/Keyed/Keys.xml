@@ -40,7 +40,7 @@
   <RimLLM_TestStatusFailed>&lt;color=red&gt;失败&lt;/color&gt; ({0})</RimLLM_TestStatusFailed>
   <RimLLM_TestStatusError>&lt;color=red&gt;异常&lt;/color&gt; ({0})</RimLLM_TestStatusError>
   
-  <RimLLM_FallbackExplanation>当调用 SDK 时，框架将依此清单顺序尝试，前一项失败则尝试下一项。</RimLLM_FallbackExplanation>
+  <RimLLM_FallbackExplanation>当调用 SDK 时，RimLLM 将依此清单顺序尝试，前一项失败则尝试下一项。</RimLLM_FallbackExplanation>
   <RimLLM_FallbackEmptyWarning>&lt;color=yellow&gt;目前 Fallback 链为空，请到「模型设置」分页新增！&lt;/color&gt;</RimLLM_FallbackEmptyWarning>
   <RimLLM_AddToFallbackTitle><b>新增模型至 Fallback 链</b></RimLLM_AddToFallbackTitle>
   <RimLLM_ModelsExplanation>微调备援链上每个模型：分级（影响 LowestCost 路由与 MinFallbackLevel 过滤）与上下文上限（标 * 的手动值优先于 API 回报值），以及允许发送给它的思考强度。</RimLLM_ModelsExplanation>
@@ -242,11 +242,11 @@
   <!-- 使用中的模组 -->
   <RimLLM_TabConsumers>谁在用 RimLLM</RimLLM_TabConsumers>
   <RimLLM_TitleConsumers>使用 RimLLM 的模组</RimLLM_TitleConsumers>
-  <RimLLM_ConsumersIntro>列出已启用且声明依赖 RimLLM Framework 的模组，以及本次游戏曾通过 RimLLM 发送请求的模组（含在第三方整合分页被接管的模组）。</RimLLM_ConsumersIntro>
-  <RimLLM_ConsumersEmpty>目前没有模组使用 RimLLM Framework。</RimLLM_ConsumersEmpty>
+  <RimLLM_ConsumersIntro>列出已启用且声明依赖 RimLLM 的模组，以及本次游戏曾通过 RimLLM 发送请求的模组（含在第三方整合分页被接管的模组）。</RimLLM_ConsumersIntro>
+  <RimLLM_ConsumersEmpty>目前没有模组使用 RimLLM。</RimLLM_ConsumersEmpty>
   <RimLLM_ConsumersBadgeCalled>已调用</RimLLM_ConsumersBadgeCalled>
   <RimLLM_ConsumersBadgeIdle>尚未调用</RimLLM_ConsumersBadgeIdle>
-  <RimLLM_ConsumersDeclared>已在 About.xml 声明依赖 RimLLM Framework</RimLLM_ConsumersDeclared>
+  <RimLLM_ConsumersDeclared>已在 About.xml 声明依赖 RimLLM</RimLLM_ConsumersDeclared>
   <RimLLM_ConsumersNotDeclared>未声明依赖（例如由第三方整合分页接管）</RimLLM_ConsumersNotDeclared>
   <RimLLM_ConsumersCalled>本次游戏已通过 RimLLM 发送请求（modId：{0}）</RimLLM_ConsumersCalled>
   <RimLLM_ConsumersNotCalled>本次游戏尚未通过 RimLLM 发送请求</RimLLM_ConsumersNotCalled>
@@ -390,7 +390,7 @@
   <RimLLM_DecisionInheritedKeyHint>&lt;color=grey&gt;✓ 已自动继承主 API 密钥&lt;/color&gt;</RimLLM_DecisionInheritedKeyHint>
   <RimLLM_SetupStep4>④ 测试</RimLLM_SetupStep4>
   <RimLLM_SetupModelsTitle>第 3 步：选模型</RimLLM_SetupModelsTitle>
-  <RimLLM_SetupModelsHelp>从 AI 公司提供的列表挑一个语言模型。框架不会替你预选模型。</RimLLM_SetupModelsHelp>
+  <RimLLM_SetupModelsHelp>从 AI 公司提供的列表挑一个语言模型。RimLLM 不会替你预选模型。</RimLLM_SetupModelsHelp>
   <RimLLM_SetupRetryFetchBtn>重新获取列表</RimLLM_SetupRetryFetchBtn>
   <RimLLM_SetupChatModel>语言模型</RimLLM_SetupChatModel>
   <RimLLM_SetupChooseModelBtn>选择模型</RimLLM_SetupChooseModelBtn>

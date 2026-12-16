@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>RimLLM Framework</name>
+  <name>RimLLM</name>
   <author>綠菇</author>
-  <packageId>GreenMushroom.RimLLMFramework</packageId>
-  <modVersion>2026.12.08.1</modVersion>
+  <packageId>GreenMushroom.RimLLM</packageId>
+  <modVersion>2026.12.16.1</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description><![CDATA[RimLLM Framework — A unified LLM interface and core infrastructure framework for RimWorld.
+  <description><![CDATA[RimLLM — Model services for RimWorld mods through one unified LLM interface.
 
 This mod provides a stable, high-performance, and flexible foundation for managing API keys, model fallback, prompt caching, and provider configurations, freeing mod developers from reinventing the wheel. It seamlessly integrates major LLM providers (Gemini, OpenAI, local-compatible endpoints, and more), maximizing the stability, security, and maintainability of in-game AI features.
 
 <b>Key Features:</b>
 1. <b>Multi-Provider Support</b>: Native integration for Google Gemini, OpenAI, DeepSeek, Groq, Grok (xAI), Z.ai, OpenRouter, Kimi, MiniMax, Qwen, NVIDIA, Player2, and any OpenAI-compatible local/remote endpoint (LM Studio, Ollama, vLLM, etc.).
-2. <b>Smart Model Fallback</b>: Precision model-level fallback chain. Configure a primary model with backup candidates; the framework automatically switches on timeout, rate limits (429), or network errors. Supports four routing strategies (Chain Priority, Lowest Latency, Round-Robin, Lowest Cost), exponential backoff with jitter, and per-model circuit breakers that prevent cascading cooldowns.
+2. <b>Smart Model Fallback</b>: Precision model-level fallback chain. Configure a primary model with backup candidates; RimLLM automatically switches on timeout, rate limits (429), or network errors. Supports four routing strategies (Chain Priority, Lowest Latency, Round-Robin, Lowest Cost), exponential backoff with jitter, and per-model circuit breakers that prevent cascading cooldowns.
 3. <b>AES-256 Key Encryption</b>: API keys are symmetrically encrypted with AES-256 and protected by current OS-user credentials (Windows DPAPI, macOS Keychain, or Linux Secret Service). Settings UI masks keys by default to prevent accidental leaks during streaming or screenshots.
 4. <b>Thread Safety &amp; Background Persistence</b>: All configuration state is thread-safe. Telemetry writes are handled by a throttled background single-writer thread, eliminating game stutters or TPS drops during auto-saves.
 5. <b>Reasoning Models &amp; Adaptive Effort</b>: Native support for modern reasoning models (Gemini 3.7/3.1 Thinking, OpenAI GPT-5/o-series, DeepSeek-R1/V4, Grok, Qwen, etc.). Normalizes thinking processes into standard Microsoft.Extensions.AI reasoning content, with automatic wire-format translation and adaptive parameter fallback.

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    SmashPhil DevTools 遊戲內整合測試（開發用伴隨 Mod，不在 .slnx 內、不隨 RimLLM 出貨）。
+    驗證 headless 單元測試在 Unity 被 stub 掉時看不到的部分：
+    相容層 Harmony 攔截是否真的掛上、出貨 DLL 在共用 AppDomain 內能否完整解析型別、語系檔是否被遊戲注入。
+
+    建置只會輸出到 Mod/Assemblies/，不會重建主專案；主專案改動後請先自行
+    `dotnet build "Source/RimLLM/RimLLM.csproj" -c Release`。
+  -->
+  <PropertyGroup>
+    <AssemblyName>RimLLM.InGameTests</AssemblyName>
+    <RootNamespace>RimLLM.InGameTests</RootNamespace>
+    <OutputPath>Mod\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+    <DevToolsDll Condition="'$(DevToolsDll)' == ''">$(MSBuildThisFileDirectory)..\Libs\DevTools\DevTools.dll</DevToolsDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Mod\**" />
+    <None Remove="Mod\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5013-unstable" />
+    <Reference Include="Microsoft.Extensions.AI.Abstractions">
+      <HintPath>..\..\Assemblies\Microsoft.Extensions.AI.Abstractions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(HarmonyDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DevTools">
+      <HintPath>$(DevToolsDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- 參考的是 Release 出貨的 DLL（../../Assemblies），內部成員透過 InternalsVisibleTo 開放。 -->
+    <Reference Include="RimLLM">
+      <HintPath>..\..\Assemblies\RimLLM.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckDevTools" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(DevToolsDll)')"
+           Text="DevTools 1.7 DLL not found at '$(DevToolsDll)'. Pass -p:DevToolsDll=&lt;path to DevTools.dll&gt;" />
+  </Target>
+
+  <Target Name="CopyDevToolsForDevelopment" AfterTargets="Build">
+    <Copy SourceFiles="$(DevToolsDll)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

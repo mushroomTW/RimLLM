@@ -1,0 +1,772 @@
+#nullable enable
+RimLLM.Api.RimWorldFunctionInvoker
+RimLLM.Core.EncryptionUtility
+RimLLM.Core.RimLLMDispatcher
+RimLLM.Core.RimLLMDispatcher.RimLLMDispatcher() -> void
+RimLLM.Core.RimLLMLog
+RimLLM.DecisionAvailability
+RimLLM.DecisionAvailability.DecisionAvailability() -> void
+RimLLM.DecisionAvailability.Enabled.get -> bool
+RimLLM.DecisionAvailability.Enabled.init -> void
+RimLLM.DecisionAvailability.Endpoint.get -> string!
+RimLLM.DecisionAvailability.Endpoint.init -> void
+RimLLM.DecisionAvailability.HasKey.get -> bool
+RimLLM.DecisionAvailability.HasKey.init -> void
+RimLLM.DecisionAvailability.Model.get -> string!
+RimLLM.DecisionAvailability.Model.init -> void
+RimLLM.DecisionAvailability.ProviderId.get -> string!
+RimLLM.DecisionAvailability.ProviderId.init -> void
+RimLLM.DecisionAvailability.RequiresKey.get -> bool
+RimLLM.DecisionAvailability.RequiresKey.init -> void
+RimLLM.IRimLLMSettings
+RimLLM.IRimLLMSettings.ApiTimeout.get -> float
+RimLLM.IRimLLMSettings.BudgetPolicy.get -> int
+RimLLM.IRimLLMSettings.BudgetPolicy.set -> void
+RimLLM.IRimLLMSettings.CoolDownDurationSeconds.get -> int
+RimLLM.IRimLLMSettings.CoolDownDurationSeconds.set -> void
+RimLLM.IRimLLMSettings.DailyAccumulatedCost.get -> float
+RimLLM.IRimLLMSettings.DailyAccumulatedCost.set -> void
+RimLLM.IRimLLMSettings.DailyAccumulatedTokens.get -> long
+RimLLM.IRimLLMSettings.DailyAccumulatedTokens.set -> void
+RimLLM.IRimLLMSettings.DailyTokenBudgetLimit.get -> long
+RimLLM.IRimLLMSettings.DailyTokenBudgetLimit.set -> void
+RimLLM.IRimLLMSettings.DefaultReasoningEffort.get -> Microsoft.Extensions.AI.ReasoningEffort?
+RimLLM.IRimLLMSettings.DetailedLogging.get -> bool
+RimLLM.IRimLLMSettings.EnableAntiAbuse.get -> bool
+RimLLM.IRimLLMSettings.EnableAntiAbuse.set -> void
+RimLLM.IRimLLMSettings.EnableJsonRepair.get -> bool
+RimLLM.IRimLLMSettings.EnableJsonRepair.set -> void
+RimLLM.IRimLLMSettings.EnableNativeSchema.get -> bool
+RimLLM.IRimLLMSettings.EnableNativeSchema.set -> void
+RimLLM.IRimLLMSettings.MarkTelemetryDirty() -> void
+RimLLM.IRimLLMSettings.MaxConcurrentRequests.get -> int
+RimLLM.IRimLLMSettings.MaxRequestsPerWindow.get -> int
+RimLLM.IRimLLMSettings.MaxRequestsPerWindow.set -> void
+RimLLM.IRimLLMSettings.MaxRetries.get -> int
+RimLLM.IRimLLMSettings.QueueTelemetrySave() -> void
+RimLLM.IRimLLMSettings.RetryDelay.get -> float
+RimLLM.IRimLLMSettings.RoutingStrategy.get -> int
+RimLLM.IRimLLMSettings.RoutingStrategy.set -> void
+RimLLM.IRimLLMSettings.SaveTelemetry() -> void
+RimLLM.IRimLLMSettings.ThrottlingWindowSeconds.get -> int
+RimLLM.IRimLLMSettings.ThrottlingWindowSeconds.set -> void
+RimLLM.IRimLLMSettings.TotalCompletionTokens.get -> long
+RimLLM.IRimLLMSettings.TotalCompletionTokens.set -> void
+RimLLM.IRimLLMSettings.TotalEstimatedCost.get -> float
+RimLLM.IRimLLMSettings.TotalEstimatedCost.set -> void
+RimLLM.IRimLLMSettings.TotalPromptTokens.get -> long
+RimLLM.IRimLLMSettings.TotalPromptTokens.set -> void
+RimLLM.IRimLLMSettings.Write() -> void
+RimLLM.LLMError
+RimLLM.LLMError.Cancelled = 10 -> RimLLM.LLMError
+RimLLM.LLMError.ContentFilter = 8 -> RimLLM.LLMError
+RimLLM.LLMError.ContextWindowExceeded = 12 -> RimLLM.LLMError
+RimLLM.LLMError.InvalidKey = 3 -> RimLLM.LLMError
+RimLLM.LLMError.InvalidResponse = 5 -> RimLLM.LLMError
+RimLLM.LLMError.ModelNotFound = 7 -> RimLLM.LLMError
+RimLLM.LLMError.NetworkError = 6 -> RimLLM.LLMError
+RimLLM.LLMError.None = 0 -> RimLLM.LLMError
+RimLLM.LLMError.ProviderOffline = 4 -> RimLLM.LLMError
+RimLLM.LLMError.QuotaExceeded = 9 -> RimLLM.LLMError
+RimLLM.LLMError.RateLimit = 2 -> RimLLM.LLMError
+RimLLM.LLMError.Timeout = 1 -> RimLLM.LLMError
+RimLLM.LLMError.Unknown = 11 -> RimLLM.LLMError
+RimLLM.LLMErrorMapper
+RimLLM.LLMProviderCapabilities
+RimLLM.LLMProviderCapabilities.LLMProviderCapabilities() -> void
+RimLLM.LLMProviderCapabilities.SupportsFunctionCalling.get -> bool
+RimLLM.LLMProviderCapabilities.SupportsFunctionCalling.set -> void
+RimLLM.LLMProviderCapabilities.SupportsNativeStructuredOutput.get -> bool
+RimLLM.LLMProviderCapabilities.SupportsNativeStructuredOutput.set -> void
+RimLLM.LLMProviderCapabilities.SupportsStreaming.get -> bool
+RimLLM.LLMProviderCapabilities.SupportsStreaming.set -> void
+RimLLM.LLMProviderCapabilities.SupportsUsageMetadata.get -> bool
+RimLLM.LLMProviderCapabilities.SupportsUsageMetadata.set -> void
+RimLLM.Manager.RimLLMEmbeddingModelList
+RimLLM.Manager.RimLLMEmbeddingModelList.Filtered.get -> bool
+RimLLM.Manager.RimLLMEmbeddingModelList.Models.get -> System.Collections.Generic.List<string!>!
+RimLLM.Manager.RimLLMEmbeddingModelList.RimLLMEmbeddingModelList(System.Collections.Generic.List<string!>! models, bool filtered) -> void
+RimLLM.Manager.RimLLMEmbeddingResult
+RimLLM.Manager.RimLLMEmbeddingResult.InputTokenCount.get -> long?
+RimLLM.Manager.RimLLMEmbeddingService
+RimLLM.Manager.RimLLMFallbackPipeline
+RimLLM.Manager.RimLLMFallbackPipeline.ClearCooldowns() -> void
+RimLLM.Manager.RimLLMHealthLedger
+RimLLM.Manager.RimLLMHealthLedger.Clear() -> void
+RimLLM.Manager.RimLLMHealthLedger.GetAverageLatency(string! target) -> float
+RimLLM.Manager.RimLLMHealthLedger.IsInCooldown(string! target) -> bool
+RimLLM.Manager.RimLLMHealthLedger.IsInCooldown(string! target, out System.DateTime cooldownUntil, out int continuousFailures) -> bool
+RimLLM.Manager.RimLLMHealthLedger.RecordFailure(string! target, bool isRetryable = true) -> void
+RimLLM.Manager.RimLLMHealthLedger.RecordSuccess(string! target, long elapsedMs = 0) -> void
+RimLLM.Manager.RimLLMHealthLedger.RimLLMHealthLedger() -> void
+RimLLM.Manager.RimLLMJsonHelper
+RimLLM.Manager.RimLLMManager
+RimLLM.Manager.RimLLMManager.ClearCooldowns() -> void
+RimLLM.Manager.RimLLMManager.ClearLogs() -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry
+RimLLM.Manager.RimLLMManager.RequestLogEntry.CompletionTokens.get -> int
+RimLLM.Manager.RimLLMManager.RequestLogEntry.CompletionTokens.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.LatencyMs.get -> long
+RimLLM.Manager.RimLLMManager.RequestLogEntry.LatencyMs.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.PromptTokens.get -> int
+RimLLM.Manager.RimLLMManager.RequestLogEntry.PromptTokens.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.RequestLogEntry() -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Success.get -> bool
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Success.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Timestamp.get -> System.DateTime
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Timestamp.set -> void
+RimLLM.Manager.RimLLMManager.ResetUsage() -> void
+RimLLM.Manager.RimLLMSchemaBuilder
+RimLLM.Manager.RimLLMSchemaResult
+RimLLM.Manager.RimLLMSchemaResult.ContainsOpenEndedMap.get -> bool
+RimLLM.Manager.RimLLMSchemaResult.StrictCompatible.get -> bool
+RimLLM.Manager.RimLLMUsageTracker
+RimLLM.Manager.RimLLMUsageTracker.CallerModIdCount.get -> int
+RimLLM.Manager.RimLLMUsageTracker.CheckDailyReset() -> void
+RimLLM.Manager.RimLLMUsageTracker.ClearLogs() -> void
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.CachedPromptTokens.get -> long
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.ContextCacheHitRate.get -> float
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.FailureCount.get -> int
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.ProviderStats() -> void
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.SuccessCount.get -> int
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.SuccessRate.get -> float
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.TotalCount.get -> int
+RimLLM.Manager.RimLLMUsageTracker.ProviderStats.TotalPromptTokens.get -> long
+RimLLM.Manager.RimLLMUsageTracker.ResetUsage() -> void
+RimLLM.Manager.RimLLMUsageTracker.UnpricedUsageCount.get -> long
+RimLLM.Manager.Services.RimLLMDecisionProvider
+RimLLM.Manager.Services.RimLLMDecisionProvider.AllowCustomEndpoint.get -> bool
+RimLLM.Manager.Services.RimLLMDecisionProvider.AllowCustomEndpoint.init -> void
+RimLLM.Manager.Services.RimLLMDecisionProviderCatalog
+RimLLM.Manager.Services.RimLLMDecisionService
+RimLLM.Mod.BudgetSettingsDrawer
+RimLLM.Mod.ChatTestDrawer
+RimLLM.Mod.CompatSettingsDrawer
+RimLLM.Mod.DebugSettingsDrawer
+RimLLM.Mod.DecisionSettingsDrawer
+RimLLM.Mod.Dialog_SelectModel
+RimLLM.Mod.Dialog_SetContextWindow
+RimLLM.Mod.EmbeddingSettingsDrawer
+RimLLM.Mod.FallbackSettingsDrawer
+RimLLM.Mod.GenericProviderSubTabDrawer
+RimLLM.Mod.GlobalConfigDrawer
+RimLLM.Mod.HomeDrawer
+RimLLM.Mod.ModelSettingsDrawer
+RimLLM.Mod.ProviderSettingsDrawer
+RimLLM.Mod.RimLLMMod
+RimLLM.Mod.RimLLMSettings
+RimLLM.Mod.RimLLMSettings.ApiTimeout.get -> float
+RimLLM.Mod.RimLLMSettings.ApiTimeout.set -> void
+RimLLM.Mod.RimLLMSettings.BudgetPolicy.get -> int
+RimLLM.Mod.RimLLMSettings.BudgetPolicy.set -> void
+RimLLM.Mod.RimLLMSettings.ClearChatHistory() -> void
+RimLLM.Mod.RimLLMSettings.CoolDownDurationSeconds.get -> int
+RimLLM.Mod.RimLLMSettings.CoolDownDurationSeconds.set -> void
+RimLLM.Mod.RimLLMSettings.DailyAccumulatedCost.get -> float
+RimLLM.Mod.RimLLMSettings.DailyAccumulatedCost.set -> void
+RimLLM.Mod.RimLLMSettings.DailyAccumulatedTokens.get -> long
+RimLLM.Mod.RimLLMSettings.DailyAccumulatedTokens.set -> void
+RimLLM.Mod.RimLLMSettings.DailyTokenBudgetLimit.get -> long
+RimLLM.Mod.RimLLMSettings.DailyTokenBudgetLimit.set -> void
+RimLLM.Mod.RimLLMSettings.DefaultReasoningEffort.get -> Microsoft.Extensions.AI.ReasoningEffort?
+RimLLM.Mod.RimLLMSettings.DefaultReasoningEffort.set -> void
+RimLLM.Mod.RimLLMSettings.DetailedLogging.get -> bool
+RimLLM.Mod.RimLLMSettings.DetailedLogging.set -> void
+RimLLM.Mod.RimLLMSettings.EnableAntiAbuse.get -> bool
+RimLLM.Mod.RimLLMSettings.EnableAntiAbuse.set -> void
+RimLLM.Mod.RimLLMSettings.EnableJsonRepair.get -> bool
+RimLLM.Mod.RimLLMSettings.EnableJsonRepair.set -> void
+RimLLM.Mod.RimLLMSettings.EnableNativeSchema.get -> bool
+RimLLM.Mod.RimLLMSettings.EnableNativeSchema.set -> void
+RimLLM.Mod.RimLLMSettings.FlushTelemetryIfDirty() -> void
+RimLLM.Mod.RimLLMSettings.MarkTelemetryDirty() -> void
+RimLLM.Mod.RimLLMSettings.MaxConcurrentRequests.get -> int
+RimLLM.Mod.RimLLMSettings.MaxConcurrentRequests.set -> void
+RimLLM.Mod.RimLLMSettings.MaxRequestsPerWindow.get -> int
+RimLLM.Mod.RimLLMSettings.MaxRequestsPerWindow.set -> void
+RimLLM.Mod.RimLLMSettings.MaxRetries.get -> int
+RimLLM.Mod.RimLLMSettings.MaxRetries.set -> void
+RimLLM.Mod.RimLLMSettings.ModelListVersion.get -> int
+RimLLM.Mod.RimLLMSettings.QueueTelemetrySave() -> void
+RimLLM.Mod.RimLLMSettings.ResetAllSettingsToDefaults() -> void
+RimLLM.Mod.RimLLMSettings.ResetRequestSettingsToDefaults() -> void
+RimLLM.Mod.RimLLMSettings.RetryDelay.get -> float
+RimLLM.Mod.RimLLMSettings.RetryDelay.set -> void
+RimLLM.Mod.RimLLMSettings.RimLLMSettings() -> void
+RimLLM.Mod.RimLLMSettings.RoutingStrategy.get -> int
+RimLLM.Mod.RimLLMSettings.RoutingStrategy.set -> void
+RimLLM.Mod.RimLLMSettings.SaveTelemetry() -> void
+RimLLM.Mod.RimLLMSettings.ThrottlingWindowSeconds.get -> int
+RimLLM.Mod.RimLLMSettings.ThrottlingWindowSeconds.set -> void
+RimLLM.Mod.RimLLMSettings.TotalCompletionTokens.get -> long
+RimLLM.Mod.RimLLMSettings.TotalCompletionTokens.set -> void
+RimLLM.Mod.RimLLMSettings.TotalEstimatedCost.get -> float
+RimLLM.Mod.RimLLMSettings.TotalEstimatedCost.set -> void
+RimLLM.Mod.RimLLMSettings.TotalPromptTokens.get -> long
+RimLLM.Mod.RimLLMSettings.TotalPromptTokens.set -> void
+RimLLM.Mod.RimLLMMarkdown
+RimLLM.Mod.RimLLMMarkdownSegment
+RimLLM.Mod.RimLLMMarkdownSegment.IsTable.get -> bool
+RimLLM.Mod.RimLLMMarkdownSegment.RimLLMMarkdownSegment() -> void
+RimLLM.Mod.RimLLMMarkdownTable
+RimLLM.Mod.RimLLMMarkdownTable.Draw(UnityEngine.Rect rect) -> void
+RimLLM.Mod.RimLLMMarkdownTable.Height.get -> float
+RimLLM.Mod.RimLLMMarkdownTable.RimLLMMarkdownTable() -> void
+RimLLM.Mod.RimLLMMarkdownTable.Width.get -> float
+RimLLM.Mod.RimLLMSettingsUI
+RimLLM.Mod.RimLLMTelemetryStore
+RimLLM.Mod.RimLLMTelemetryStore.ClearChatHistory() -> void
+RimLLM.Mod.RimLLMTelemetryStore.DailyAccumulatedCost.get -> float
+RimLLM.Mod.RimLLMTelemetryStore.DailyAccumulatedCost.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.DailyAccumulatedTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.DailyAccumulatedTokens.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.IsDirty.get -> bool
+RimLLM.Mod.RimLLMTelemetryStore.Load() -> void
+RimLLM.Mod.RimLLMTelemetryStore.MarkDirty() -> void
+RimLLM.Mod.RimLLMTelemetryStore.QueueSave() -> void
+RimLLM.Mod.RimLLMTelemetryStore.RimLLMTelemetryStore() -> void
+RimLLM.Mod.RimLLMTelemetryStore.Save() -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalCompletionTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.TotalCompletionTokens.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalEstimatedCost.get -> float
+RimLLM.Mod.RimLLMTelemetryStore.TotalEstimatedCost.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalPromptTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.TotalPromptTokens.set -> void
+RimLLM.Mod.RimLLMUIStyle
+RimLLM.Mod.RimLLMUIStyle.Scope
+RimLLM.Mod.RimLLMUIStyle.Scope.Dispose() -> void
+RimLLM.Mod.RimLLMUIStyle.Scope.Scope() -> void
+RimLLM.Mod.ServiceConsumersDrawer
+RimLLM.Mod.SetupWizardDrawer
+RimLLM.ProviderIds
+RimLLM.Providers.DeepSeekProvider
+RimLLM.Providers.GeminiProvider
+RimLLM.Providers.GrokProvider
+RimLLM.Providers.GroqProvider
+RimLLM.Providers.ILLMProvider
+RimLLM.Providers.ILLMProvider.RequiresApiKey.get -> bool
+RimLLM.Providers.KimiProvider
+RimLLM.Providers.MiniMaxProvider
+RimLLM.Providers.NvidiaProvider
+RimLLM.Providers.OpenAICompatibleProvider
+RimLLM.Providers.OpenAIProvider
+RimLLM.Providers.OpenAIProvider.OpenAIChatClientAdapter
+RimLLM.Providers.OpenRouterProvider
+RimLLM.Providers.Player2Provider
+RimLLM.Providers.Player2Provider.Player2Provider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.QwenProvider
+RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.ReasoningWireFormat.EnableThinkingFlag = 4 -> RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.ReasoningWireFormat.None = 0 -> RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.ReasoningWireFormat.OpenAIEffort = 1 -> RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.ReasoningWireFormat.OpenRouterReasoning = 2 -> RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.ReasoningWireFormat.ThinkingSwitch = 3 -> RimLLM.Providers.ReasoningWireFormat
+RimLLM.Providers.RimLLMReasoningSupport
+RimLLM.Providers.ZaiProvider
+RimLLM.RimLLMChatOptions
+RimLLM.RimLLMChatOptions.DisableReasoning.get -> bool
+RimLLM.RimLLMChatOptions.DisableReasoning.set -> void
+RimLLM.RimLLMChatOptions.Priority.get -> int
+RimLLM.RimLLMChatOptions.Priority.set -> void
+RimLLM.RimLLMChatOptions.RimLLMChatOptions() -> void
+RimLLM.RimLLMClientExtensions
+RimLLM.RimLLMDecisionClient
+RimLLM.RimLLMException
+RimLLM.RimLLMException.Error.get -> RimLLM.LLMError
+RimLLM.RimLLMException.HttpStatusCode.get -> int?
+RimLLM.RimLLMException.HttpStatusCode.set -> void
+RimLLM.RimLLMException.IsBalanceExhausted.get -> bool
+RimLLM.RimLLMException.IsBalanceExhausted.set -> void
+RimLLM.RimLLMException.IsMaxTokensRejection.get -> bool
+RimLLM.RimLLMException.IsMaxTokensRejection.set -> void
+RimLLM.RimLLMException.IsReasoningRejection.get -> bool
+RimLLM.RimLLMException.IsReasoningRejection.set -> void
+RimLLM.RimLLMException.IsSchemaRejection.get -> bool
+RimLLM.RimLLMException.IsSchemaRejection.set -> void
+RimLLM.RimLLMException.IsTemperatureRejection.get -> bool
+RimLLM.RimLLMException.IsTemperatureRejection.set -> void
+RimLLM.RimLLMException.RetryAfter.get -> System.TimeSpan?
+RimLLM.RimLLMException.RetryAfter.set -> void
+RimLLM.RimLLMException.RimLLMException(RimLLM.LLMError error, string! message) -> void
+RimLLM.RimLLMException.RimLLMException(RimLLM.LLMError error, string! message, System.Exception? innerException) -> void
+RimLLM.RimLLMProvider
+RimLLM.TestResult
+RimLLM.TestResult.ErrorCode.get -> RimLLM.LLMError
+RimLLM.TestResult.ErrorCode.set -> void
+RimLLM.TestResult.LatencyMs.get -> long
+RimLLM.TestResult.LatencyMs.set -> void
+RimLLM.TestResult.Success.get -> bool
+RimLLM.TestResult.Success.set -> void
+RimLLM.TestResult.TestResult() -> void
+const RimLLM.Manager.RimLLMSchemaBuilder.OpenAIMaxSchemaDepth = 5 -> int
+const RimLLM.Manager.RimLLMUsageTracker.MaxCallerModIds = 64 -> int
+const RimLLM.Mod.RimLLMSettings.MaxBudgetPolicy = 1 -> int
+const RimLLM.Mod.RimLLMSettings.MaxRoutingStrategy = 3 -> int
+const RimLLM.Mod.RimLLMUIStyle.StatusRowGap = 4 -> float
+const RimLLM.Mod.RimLLMUIStyle.StatusRowHeight = 34 -> float
+const RimLLM.Providers.Player2Provider.DefaultModelName = "player2" -> string!
+const RimLLM.Providers.Player2Provider.LocalDefaultEndpoint = "http://127.0.0.1:4315/v1" -> string!
+override RimLLM.Mod.Dialog_SelectModel.DoWindowContents(UnityEngine.Rect inRect) -> void
+override RimLLM.Mod.Dialog_SelectModel.InitialSize.get -> UnityEngine.Vector2
+override RimLLM.Mod.Dialog_SetContextWindow.DoWindowContents(UnityEngine.Rect inRect) -> void
+override RimLLM.Mod.Dialog_SetContextWindow.InitialSize.get -> UnityEngine.Vector2
+override RimLLM.Mod.Dialog_SetContextWindow.OnAcceptKeyPressed() -> void
+override RimLLM.Mod.RimLLMMod.DoSettingsWindowContents(UnityEngine.Rect inRect) -> void
+override RimLLM.Mod.RimLLMSettings.ExposeData() -> void
+override RimLLM.Providers.DeepSeekProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+override RimLLM.Providers.GrokProvider.SupportsDisablingReasoning.get -> bool
+override RimLLM.Providers.GrokProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.KimiProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+override RimLLM.Providers.KimiProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.MiniMaxProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.NvidiaProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.OpenAICompatibleProvider.RequiresApiKey.get -> bool
+override RimLLM.Providers.OpenAICompatibleProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.OpenRouterProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+override RimLLM.Providers.Player2Provider.FetchAvailableModelsAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.List<string!>!>!
+override RimLLM.Providers.Player2Provider.RequiresApiKey.get -> bool
+override RimLLM.Providers.QwenProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+override RimLLM.Providers.QwenProvider.SupportsNativeJsonSchemaPayload.get -> bool
+override RimLLM.Providers.ZaiProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+override RimLLM.Providers.ZaiProvider.SupportsNativeJsonSchemaPayload.get -> bool
+static RimLLM.Api.RimWorldFunctionInvoker.AsMainThreadFunctionInvokingClient(this Microsoft.Extensions.AI.IChatClient! innerClient, int maxIterations = 10) -> Microsoft.Extensions.AI.IChatClient!
+static RimLLM.Core.RimLLMDispatcher.EnsureInitialized() -> void
+static RimLLM.Core.RimLLMLog.Enabled.get -> bool
+static RimLLM.Core.RimLLMLog.Enabled.set -> void
+static RimLLM.Core.RimLLMLog.Error(string! msg) -> void
+static RimLLM.Core.RimLLMLog.Message(string! msg) -> void
+static RimLLM.Core.RimLLMLog.SanitizeForLog(string? value, int maxLength = 500) -> string?
+static RimLLM.Core.RimLLMLog.Warning(string! msg) -> void
+static RimLLM.Manager.RimLLMJsonHelper.ValidateStructuredObject<T>(T result) -> void
+static RimLLM.Mod.BudgetSettingsDrawer.DrawBudgetSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.BudgetSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.ChatTestDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.CompatSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.DebugSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.DecisionSettingsDrawer.DrawMiddleDecisionMenu(UnityEngine.Rect rect) -> void
+static RimLLM.Mod.DecisionSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.EmbeddingSettingsDrawer.DrawMiddleEmbeddingMenu(UnityEngine.Rect rect) -> void
+static RimLLM.Mod.EmbeddingSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.FallbackSettingsDrawer.DrawFallbackSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.FallbackSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.GlobalConfigDrawer.DrawGlobalConfigSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.GlobalConfigDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.HomeDrawer.DrawHome(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.HomeDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.ModelSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.ModelSettingsDrawer.RowCount() -> int
+static RimLLM.Mod.ProviderSettingsDrawer.DrawMiddleProviderMenu(UnityEngine.Rect rect) -> void
+static RimLLM.Mod.ProviderSettingsDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.RimLLMSettingsUI.DoSettingsWindowContents(UnityEngine.Rect inRect) -> void
+static RimLLM.Mod.RimLLMUIStyle.ComputeChipLayout(float contentWidth, float gap, float preferredWidth, out int columns, out float chipWidth) -> void
+static RimLLM.Mod.RimLLMUIStyle.DrawSelectableFrame(UnityEngine.Rect rect, bool selected) -> void
+static RimLLM.Mod.RimLLMUIStyle.GetVisibleRowRange(float scrollY, float viewportHeight, float rowStride, float topPadding, int rowCount, out int firstRow, out int endRow) -> void
+static RimLLM.Mod.RimLLMUIStyle.ShouldSaveSettings(bool changed) -> bool
+static RimLLM.Mod.RimLLMUIStyle.With(UnityEngine.TextAnchor? anchor = null, Verse.GameFont? font = null, bool? wordWrap = null) -> RimLLM.Mod.RimLLMUIStyle.Scope
+static RimLLM.Mod.ServiceConsumersDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.SetupWizardDrawer.GetHeight(float width) -> float
+static RimLLM.Mod.SetupWizardDrawer.Restart() -> void
+static RimLLM.Providers.RimLLMReasoningSupport.IsDisableUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.IsMaxTokensUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.IsReasoningUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.IsTemperatureUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.MarkDisableUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.MarkMaxTokensUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.MarkReasoningUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.MarkTemperatureUnsupported(string! providerId, string! model) -> bool
+static RimLLM.Providers.RimLLMReasoningSupport.Reset() -> void
+static readonly RimLLM.Mod.RimLLMUIStyle.BarFillCache -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BarFillSuccess -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BarTrack -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BarTrackDanger -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BubbleAiBorder -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BubbleAiFill -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BubbleUserBorder -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.BubbleUserFill -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.ChipFill -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.Danger -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.Muted -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.SelectionFill -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.StatusBlue -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.StatusGreen -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.Success -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.Warning -> UnityEngine.Color
+virtual RimLLM.Providers.OpenAIProvider.ReasoningFormat.get -> RimLLM.Providers.ReasoningWireFormat
+virtual RimLLM.Providers.OpenAIProvider.RequiresApiKey.get -> bool
+virtual RimLLM.Providers.OpenAIProvider.SupportsDisablingReasoning.get -> bool
+virtual RimLLM.Providers.OpenAIProvider.SupportsNativeJsonSchemaPayload.get -> bool
+RimLLM.IRimLLMSettings.DailyBudgetResetDate.get -> string!
+RimLLM.IRimLLMSettings.DailyBudgetResetDate.set -> void
+RimLLM.IRimLLMSettings.DecisionApiKey.get -> string!
+RimLLM.IRimLLMSettings.DecisionApiKey.set -> void
+RimLLM.IRimLLMSettings.DecisionEndpoint.get -> string!
+RimLLM.IRimLLMSettings.DecisionEndpoint.set -> void
+RimLLM.IRimLLMSettings.DecisionFallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.IRimLLMSettings.DecisionModel.get -> string!
+RimLLM.IRimLLMSettings.DecisionModel.set -> void
+RimLLM.IRimLLMSettings.DecisionProvider.get -> string!
+RimLLM.IRimLLMSettings.DecisionProvider.set -> void
+RimLLM.IRimLLMSettings.EmbeddingApiKey.get -> string!
+RimLLM.IRimLLMSettings.EmbeddingApiKey.set -> void
+RimLLM.IRimLLMSettings.EmbeddingEndpoint.get -> string!
+RimLLM.IRimLLMSettings.EmbeddingEndpoint.set -> void
+RimLLM.IRimLLMSettings.EmbeddingFallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.IRimLLMSettings.EmbeddingModel.get -> string!
+RimLLM.IRimLLMSettings.EmbeddingModel.set -> void
+RimLLM.IRimLLMSettings.EmbeddingProvider.get -> string!
+RimLLM.IRimLLMSettings.EmbeddingProvider.set -> void
+RimLLM.IRimLLMSettings.FallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.IRimLLMSettings.GetActiveApiKey(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetApiKey(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetContextWindow(string! providerId, string! modelName) -> int?
+RimLLM.IRimLLMSettings.GetDecisionApiKey(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetDecisionEndpoint(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetDecisionModel(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetDefaultModel(string! providerId, string! defaultVal) -> string!
+RimLLM.IRimLLMSettings.GetEmbeddingApiKey(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetEmbeddingEndpoint(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetEmbeddingModel(string! providerId) -> string!
+RimLLM.IRimLLMSettings.GetEndpoint(string! providerId, string? defaultVal) -> string?
+RimLLM.IRimLLMSettings.GetModelLevelOverride(string! modelName) -> int
+RimLLM.IRimLLMSettings.GetModelList(string! providerId) -> System.Collections.Generic.List<string!>!
+RimLLM.IRimLLMSettings.GetVisionSupport(string! providerId, string! modelName) -> bool?
+RimLLM.IRimLLMSettings.IsProviderEnabled(string! providerId) -> bool
+RimLLM.IRimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.IRimLLMSettings.RequestLogs.set -> void
+RimLLM.IRimLLMSettings.SetModelList(string! providerId, System.Collections.Generic.List<string!>! models) -> void
+RimLLM.Manager.RimLLMEmbeddingResult.ModelId.get -> string?
+RimLLM.Manager.RimLLMEmbeddingResult.ProviderId.get -> string?
+RimLLM.Manager.RimLLMEmbeddingResult.RimLLMEmbeddingResult(float[]! vector, long? inputTokenCount) -> void
+RimLLM.Manager.RimLLMEmbeddingResult.RimLLMEmbeddingResult(float[]! vector, long? inputTokenCount, string? modelId, string? providerId) -> void
+RimLLM.Manager.RimLLMEmbeddingResult.Vector.get -> float[]!
+RimLLM.Manager.RimLLMEmbeddingService.ComputeEmbeddingAsync(string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<RimLLM.Manager.RimLLMEmbeddingResult!>!
+RimLLM.Manager.RimLLMEmbeddingService.ComputeEmbeddingsAsync(System.Collections.Generic.IEnumerable<string!>! texts, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<RimLLM.Manager.RimLLMEmbeddingResult!>!>!
+RimLLM.Manager.RimLLMEmbeddingService.FetchAvailableModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<RimLLM.Manager.RimLLMEmbeddingModelList!>!
+RimLLM.Manager.RimLLMEmbeddingService.FetchAvailableModelsAsync(string! provider, string! endpoint, string! apiKey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<RimLLM.Manager.RimLLMEmbeddingModelList!>!
+RimLLM.Manager.RimLLMEmbeddingService.RimLLMEmbeddingService(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Manager.RimLLMEmbeddingService.TestEmbeddingAsync(string! provider, string! model, string! endpoint, string! apiKey, string! text = "RimWorld LLM Embedding Test", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<RimLLM.Manager.RimLLMEmbeddingResult!>!
+RimLLM.Manager.RimLLMFallbackPipeline.RimLLMFallbackPipeline(RimLLM.IRimLLMSettings! settings, RimLLM.Manager.RimLLMHealthLedger! healthLedger, RimLLM.Manager.RimLLMUsageTracker! usageTracker, System.Func<string!, RimLLM.Providers.ILLMProvider?>! providerResolver, System.Func<string!, bool>! isProviderEnabledFunc) -> void
+RimLLM.Manager.RimLLMManager.DecisionService.get -> RimLLM.Manager.Services.RimLLMDecisionService!
+RimLLM.Manager.RimLLMManager.EmbeddingService.get -> RimLLM.Manager.RimLLMEmbeddingService!
+RimLLM.Manager.RimLLMManager.FetchProviderModelsAsync(string! providerId) -> System.Threading.Tasks.Task<System.Collections.Generic.List<string!>!>!
+RimLLM.Manager.RimLLMManager.GetProviderCapabilities(string! providerId) -> RimLLM.LLMProviderCapabilities!
+RimLLM.Manager.RimLLMManager.GetRegisteredProviderIds() -> System.Collections.Generic.List<string!>!
+RimLLM.Manager.RimLLMManager.IsProviderEnabled(string! providerId) -> bool
+RimLLM.Manager.RimLLMManager.RecordUsage(string! providerId, string? modelName, int promptTokens, int completionTokens, int cachedPromptTokens = 0) -> void
+RimLLM.Manager.RimLLMManager.RegisterProvider(RimLLM.Providers.ILLMProvider! provider) -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.ErrorMessage.get -> string?
+RimLLM.Manager.RimLLMManager.RequestLogEntry.ErrorMessage.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.ModId.get -> string?
+RimLLM.Manager.RimLLMManager.RequestLogEntry.ModId.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Model.get -> string?
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Model.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Provider.get -> string?
+RimLLM.Manager.RimLLMManager.RequestLogEntry.Provider.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.Manager.RimLLMManager.RimLLMManager(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Manager.RimLLMManager.TestProviderAsync(string! providerId) -> System.Threading.Tasks.Task<RimLLM.TestResult!>!
+RimLLM.Manager.RimLLMManager.TestProviderAsync(string! providerId, string! model) -> System.Threading.Tasks.Task<RimLLM.TestResult!>!
+RimLLM.Manager.RimLLMManager.UsageTracker.get -> RimLLM.Manager.RimLLMUsageTracker!
+RimLLM.Manager.RimLLMSchemaResult.Json.get -> string!
+RimLLM.Manager.RimLLMUsageTracker.GetCallerModIds() -> System.Collections.Generic.IReadOnlyCollection<string!>!
+RimLLM.Manager.RimLLMUsageTracker.ProviderStatistics.get -> System.Collections.Generic.IReadOnlyDictionary<string!, RimLLM.Manager.RimLLMUsageTracker.ProviderStats!>!
+RimLLM.Manager.RimLLMUsageTracker.RecordCaller(string! modId) -> void
+RimLLM.Manager.RimLLMUsageTracker.RecordLog(RimLLM.Manager.RimLLMManager.RequestLogEntry! entry) -> void
+RimLLM.Manager.RimLLMUsageTracker.RecordUsage(string! providerId, string? modelName, int promptTokens, int completionTokens, int cachedPromptTokens = 0) -> void
+RimLLM.Manager.RimLLMUsageTracker.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.Manager.RimLLMUsageTracker.RimLLMUsageTracker(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Manager.Services.RimLLMDecisionProvider.ChatKeyProviderId.get -> string?
+RimLLM.Manager.Services.RimLLMDecisionProvider.ChatKeyProviderId.init -> void
+RimLLM.Manager.Services.RimLLMDecisionProvider.DefaultEndpoint.get -> string!
+RimLLM.Manager.Services.RimLLMDecisionProvider.Id.get -> string!
+RimLLM.Manager.Services.RimLLMDecisionProvider.RimLLMDecisionProvider(string! id, string! defaultEndpoint) -> void
+RimLLM.Manager.Services.RimLLMDecisionService.EvaluateAsync(string! state, TypeSafeAI.QuestionSet! plan, string? model = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TypeSafeAI.QuestionSetResult!>!
+RimLLM.Manager.Services.RimLLMDecisionService.FetchDecisionModelsAsync(string! providerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+RimLLM.Manager.Services.RimLLMDecisionService.FetchModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TypeSafeAI.ModelInfo!>!>!
+RimLLM.Manager.Services.RimLLMDecisionService.FetchModelsAsync(string! endpoint, string! model, string! apiKey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TypeSafeAI.ModelInfo!>!>!
+RimLLM.Manager.Services.RimLLMDecisionService.RimLLMDecisionService(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Manager.Services.RimLLMDecisionService.TestConnectionAsync(string! endpoint, string! model, string! apiKey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+RimLLM.Mod.Dialog_SelectModel.Dialog_SelectModel(System.Collections.Generic.List<string!>! models, System.Action<string!>! onSelected) -> void
+RimLLM.Mod.Dialog_SelectModel.Dialog_SelectModel(System.Collections.Generic.List<string!>! models, System.Action<string!>! onSelected, string? providerId) -> void
+RimLLM.Mod.Dialog_SetContextWindow.Dialog_SetContextWindow(string! entry, int currentTokens, System.Action<int>! onConfirmed) -> void
+RimLLM.Mod.RimLLMMod.RimLLMMod(Verse.ModContentPack! content) -> void
+RimLLM.Mod.RimLLMSettings.ChatHistory.get -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMSettings.ChatHistory.set -> void
+RimLLM.Mod.RimLLMSettings.DailyBudgetResetDate.get -> string!
+RimLLM.Mod.RimLLMSettings.DailyBudgetResetDate.set -> void
+RimLLM.Mod.RimLLMSettings.DecisionApiKey.get -> string!
+RimLLM.Mod.RimLLMSettings.DecisionApiKey.set -> void
+RimLLM.Mod.RimLLMSettings.DecisionEndpoint.get -> string!
+RimLLM.Mod.RimLLMSettings.DecisionEndpoint.set -> void
+RimLLM.Mod.RimLLMSettings.DecisionFallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMSettings.DecisionFallbackChain.set -> void
+RimLLM.Mod.RimLLMSettings.DecisionModel.get -> string!
+RimLLM.Mod.RimLLMSettings.DecisionModel.set -> void
+RimLLM.Mod.RimLLMSettings.DecisionProvider.get -> string!
+RimLLM.Mod.RimLLMSettings.DecisionProvider.set -> void
+RimLLM.Mod.RimLLMSettings.EmbeddingApiKey.get -> string!
+RimLLM.Mod.RimLLMSettings.EmbeddingApiKey.set -> void
+RimLLM.Mod.RimLLMSettings.EmbeddingEndpoint.get -> string!
+RimLLM.Mod.RimLLMSettings.EmbeddingEndpoint.set -> void
+RimLLM.Mod.RimLLMSettings.EmbeddingFallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMSettings.EmbeddingFallbackChain.set -> void
+RimLLM.Mod.RimLLMSettings.EmbeddingModel.get -> string!
+RimLLM.Mod.RimLLMSettings.EmbeddingModel.set -> void
+RimLLM.Mod.RimLLMSettings.EmbeddingProvider.get -> string!
+RimLLM.Mod.RimLLMSettings.EmbeddingProvider.set -> void
+RimLLM.Mod.RimLLMSettings.FallbackChain.get -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMSettings.FallbackChain.set -> void
+RimLLM.Mod.RimLLMSettings.GetActiveApiKey(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetApiKey(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetCompatModelPin(string! modId) -> string?
+RimLLM.Mod.RimLLMSettings.GetContextWindow(string! providerId, string! modelName) -> int?
+RimLLM.Mod.RimLLMSettings.GetContextWindowOverride(string! entry) -> int
+RimLLM.Mod.RimLLMSettings.GetDecisionApiKey(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetDecisionEndpoint(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetDecisionEndpointRaw(string! provider) -> string!
+RimLLM.Mod.RimLLMSettings.GetDecisionModel(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetDecisionModelRaw(string! provider) -> string!
+RimLLM.Mod.RimLLMSettings.GetDefaultModel(string! providerId, string! defaultVal) -> string!
+RimLLM.Mod.RimLLMSettings.GetEmbeddingApiKey(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetEmbeddingEndpoint(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetEmbeddingEndpointRaw(string! provider) -> string!
+RimLLM.Mod.RimLLMSettings.GetEmbeddingModel(string! providerId) -> string!
+RimLLM.Mod.RimLLMSettings.GetEmbeddingModelRaw(string! provider) -> string!
+RimLLM.Mod.RimLLMSettings.GetEndpoint(string! providerId, string? defaultVal) -> string?
+RimLLM.Mod.RimLLMSettings.GetFetchedContextWindow(string! providerId, string! modelName) -> int?
+RimLLM.Mod.RimLLMSettings.GetModelCount(string! providerId) -> int
+RimLLM.Mod.RimLLMSettings.GetModelLevelOverride(string! modelName) -> int
+RimLLM.Mod.RimLLMSettings.GetModelList(string! providerId) -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMSettings.GetVisionSupport(string! providerId, string! modelName) -> bool?
+RimLLM.Mod.RimLLMSettings.IsChinaMode(string! providerId) -> bool
+RimLLM.Mod.RimLLMSettings.IsCompatTakeoverEnabled(string! modId) -> bool
+RimLLM.Mod.RimLLMSettings.IsProviderEnabled(string! providerId) -> bool
+RimLLM.Mod.RimLLMSettings.RemoveFallbackEntry(string! entry) -> void
+RimLLM.Mod.RimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.Mod.RimLLMSettings.RequestLogs.set -> void
+RimLLM.Mod.RimLLMSettings.SetApiKey(string! providerId, string! val) -> void
+RimLLM.Mod.RimLLMSettings.SetChinaMode(string! providerId, bool val) -> void
+RimLLM.Mod.RimLLMSettings.SetCompatModelPin(string! modId, string? entry) -> void
+RimLLM.Mod.RimLLMSettings.SetCompatTakeoverEnabled(string! modId, bool enabled) -> void
+RimLLM.Mod.RimLLMSettings.SetContextWindowOverride(string! entry, int tokens) -> void
+RimLLM.Mod.RimLLMSettings.SetDecisionApiKey(string! provider, string! key) -> void
+RimLLM.Mod.RimLLMSettings.SetDecisionEndpoint(string! provider, string? endpoint) -> void
+RimLLM.Mod.RimLLMSettings.SetDecisionModel(string! provider, string! model) -> void
+RimLLM.Mod.RimLLMSettings.SetEmbeddingApiKey(string! provider, string! key) -> void
+RimLLM.Mod.RimLLMSettings.SetEmbeddingEndpoint(string! provider, string? endpoint) -> void
+RimLLM.Mod.RimLLMSettings.SetEmbeddingModel(string! provider, string! model) -> void
+RimLLM.Mod.RimLLMSettings.SetEndpoint(string! providerId, string? val) -> void
+RimLLM.Mod.RimLLMSettings.SetModelLevelOverride(string! modelName, int level) -> void
+RimLLM.Mod.RimLLMSettings.SetModelList(string! providerId, System.Collections.Generic.List<string!>! models) -> void
+RimLLM.Mod.RimLLMSettings.SetProviderContextWindows(string! providerId, System.Collections.Generic.Dictionary<string!, int>! contextWindows) -> void
+RimLLM.Mod.RimLLMSettings.SetProviderEnabled(string! providerId, bool enabled) -> void
+RimLLM.Mod.RimLLMSettings.SetProviderVisionSupport(string! providerId, System.Collections.Generic.Dictionary<string!, bool>! support) -> void
+RimLLM.Mod.RimLLMMarkdownSegment.RimLLMMarkdownSegment(string! markdown, System.Collections.Generic.IReadOnlyList<string![]!>? rows) -> void
+RimLLM.Mod.RimLLMMarkdownTable.Cells.get -> string![]![]!
+RimLLM.Mod.RimLLMMarkdownTable.ColumnWidths.get -> float[]!
+RimLLM.Mod.RimLLMMarkdownTable.PlainText.get -> string!
+RimLLM.Mod.RimLLMMarkdownTable.RowHeights.get -> float[]!
+RimLLM.Mod.RimLLMTelemetryStore.ChatHistory.get -> System.Collections.Generic.List<string!>!
+RimLLM.Mod.RimLLMTelemetryStore.ChatHistory.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.DailyBudgetResetDate.get -> string!
+RimLLM.Mod.RimLLMTelemetryStore.DailyBudgetResetDate.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.Mod.RimLLMTelemetryStore.RequestLogs.set -> void
+RimLLM.Providers.DeepSeekProvider.DeepSeekProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.GeminiProvider.GeminiProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.GrokProvider.GrokProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.GroqProvider.GroqProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.ILLMProvider.Capabilities.get -> RimLLM.LLMProviderCapabilities!
+RimLLM.Providers.ILLMProvider.CreateChatClient(string! model) -> Microsoft.Extensions.AI.IChatClient!
+RimLLM.Providers.ILLMProvider.FetchAvailableModelsAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.List<string!>!>!
+RimLLM.Providers.ILLMProvider.ProviderId.get -> string!
+RimLLM.Providers.ILLMProvider.TestConnectionAsync() -> System.Threading.Tasks.Task<RimLLM.TestResult!>!
+RimLLM.Providers.KimiProvider.KimiProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.MiniMaxProvider.MiniMaxProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.NvidiaProvider.NvidiaProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.OpenAICompatibleProvider.OpenAICompatibleProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.OpenAIProvider.OpenAIChatClientAdapter.OpenAIChatClientAdapter(Microsoft.Extensions.AI.IChatClient! innerClient, RimLLM.Providers.OpenAIProvider! provider, string! model) -> void
+RimLLM.Providers.OpenAIProvider.OpenAIProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.OpenAIProvider.OpenAIProvider(RimLLM.IRimLLMSettings! settings, string! providerId, string! defaultEndpoint) -> void
+RimLLM.Providers.OpenRouterProvider.OpenRouterProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.QwenProvider.QwenProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.Providers.ZaiProvider.ZaiProvider(RimLLM.IRimLLMSettings! settings) -> void
+RimLLM.RimLLMChatOptions.CachedContext.get -> string?
+RimLLM.RimLLMChatOptions.CachedContext.set -> void
+RimLLM.RimLLMChatOptions.MinFallbackLevel.get -> string?
+RimLLM.RimLLMChatOptions.MinFallbackLevel.set -> void
+RimLLM.RimLLMDecisionClient.EvaluateAsync(string! state, TypeSafeAI.QuestionSet! plan, string? model = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TypeSafeAI.QuestionSetResult!>!
+RimLLM.RimLLMDecisionClient.EvaluateWithProviderAsync(string! state, TypeSafeAI.QuestionSet! plan, string! providerId, string? model = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TypeSafeAI.QuestionSetResult!>!
+RimLLM.RimLLMDecisionClient.FetchModelsAsync(string! providerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+RimLLM.TestResult.ErrorMessage.get -> string?
+RimLLM.TestResult.ErrorMessage.set -> void
+RimLLM.TestResult.Model.get -> string?
+RimLLM.TestResult.Model.set -> void
+RimLLM.TestResult.Provider.get -> string?
+RimLLM.TestResult.Provider.set -> void
+const RimLLM.Manager.RimLLMEmbeddingService.DisabledProviderId = "Disabled" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Clef = "Clef" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Disabled = "Disabled" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Gemini = "Gemini" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Kev = "Kev" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Laya = "Laya" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Liquid = "Liquid" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Local = "Local" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Microsoft = "Microsoft" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Ollama = "Ollama" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.OpenAI = "OpenAI" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.OpenRouter = "OpenRouter" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Solar = "Solar" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Span = "Span" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Tev = "Tev" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.TypeSafe = "TypeSafe" -> string!
+const RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Unsloth = "Unsloth" -> string!
+const RimLLM.Mod.RimLLMSettings.DisabledProvider = "Disabled" -> string!
+const RimLLM.ProviderIds.DeepSeek = "DeepSeek" -> string!
+const RimLLM.ProviderIds.Gemini = "Gemini" -> string!
+const RimLLM.ProviderIds.Grok = "Grok" -> string!
+const RimLLM.ProviderIds.Groq = "Groq" -> string!
+const RimLLM.ProviderIds.Kimi = "Kimi" -> string!
+const RimLLM.ProviderIds.MiniMax = "MiniMax" -> string!
+const RimLLM.ProviderIds.Nvidia = "Nvidia" -> string!
+const RimLLM.ProviderIds.OpenAI = "OpenAI" -> string!
+const RimLLM.ProviderIds.OpenAICompatible = "OpenAICompatible" -> string!
+const RimLLM.ProviderIds.OpenRouter = "OpenRouter" -> string!
+const RimLLM.ProviderIds.Player2 = "Player2" -> string!
+const RimLLM.ProviderIds.Qwen = "Qwen" -> string!
+const RimLLM.ProviderIds.Zai = "Z.ai" -> string!
+const RimLLM.RimLLMChatOptions.FallbackModelId = "fallback" -> string!
+override RimLLM.Mod.RimLLMMod.SettingsCategory() -> string!
+override RimLLM.Providers.KimiProvider.MapEffortLiteral(Microsoft.Extensions.AI.ReasoningEffort effort) -> string?
+override RimLLM.Providers.OpenAICompatibleProvider.BuildChatOptions(Microsoft.Extensions.AI.ChatOptions? requestOptions, string! model, Microsoft.Extensions.AI.ChatOptions! options) -> void
+override RimLLM.Providers.OpenAICompatibleProvider.DefaultEndpoint.get -> string!
+override RimLLM.Providers.OpenAICompatibleProvider.ProviderId.get -> string!
+override RimLLM.Providers.OpenAIProvider.OpenAIChatClientAdapter.GetResponseAsync(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.AI.ChatResponse!>!
+override RimLLM.Providers.OpenAIProvider.OpenAIChatClientAdapter.GetStreamingResponseAsync(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, Microsoft.Extensions.AI.ChatOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Microsoft.Extensions.AI.ChatResponseUpdate!>!
+override RimLLM.Providers.OpenRouterProvider.BuildChatOptions(Microsoft.Extensions.AI.ChatOptions? requestOptions, string! model, Microsoft.Extensions.AI.ChatOptions! options) -> void
+override RimLLM.Providers.OpenRouterProvider.DefaultEndpoint.get -> string!
+override RimLLM.Providers.OpenRouterProvider.ProviderId.get -> string!
+readonly RimLLM.Mod.RimLLMMarkdownSegment.Markdown -> string!
+readonly RimLLM.Mod.RimLLMMarkdownSegment.Rows -> System.Collections.Generic.IReadOnlyList<string![]!>?
+readonly RimLLM.Providers.OpenAIProvider.Settings -> RimLLM.IRimLLMSettings!
+static RimLLM.Core.EncryptionUtility.Decrypt(string? cipherText) -> string?
+static RimLLM.Core.EncryptionUtility.Encrypt(string! plainText) -> string!
+static RimLLM.Core.RimLLMDispatcher.EnqueueOnMainThread(System.Action! action) -> void
+static RimLLM.Core.RimLLMDispatcher.EnqueueOnMainThreadAsync<T>(System.Func<System.Threading.Tasks.Task<T>!>! func) -> System.Threading.Tasks.Task<T>!
+static RimLLM.Core.RimLLMDispatcher.EnqueueOnMainThreadAsync<T>(System.Func<System.Threading.Tasks.Task<T>!>! func, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+static RimLLM.Core.RimLLMDispatcher.EnqueueOnMainThreadAsync<T>(System.Func<T>! func) -> System.Threading.Tasks.Task<T>!
+static RimLLM.LLMErrorMapper.ContainsIgnoreCase(string! haystack, string! needle) -> bool
+static RimLLM.LLMErrorMapper.CreateException(int? statusCode, string! friendlyMessage, System.TimeSpan? retryAfter = null, System.Exception? innerException = null, string? detectionText = null) -> RimLLM.RimLLMException!
+static RimLLM.LLMErrorMapper.LooksLikeContentPolicyRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.LooksLikeContextWindowRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.LooksLikeMaxTokensRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.LooksLikeReasoningRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.LooksLikeSchemaRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.LooksLikeTemperatureRejection(string! message) -> bool
+static RimLLM.LLMErrorMapper.ParseRetryAfter(string? headerValue) -> System.TimeSpan?
+static RimLLM.Manager.RimLLMEmbeddingService.GetDefaultEndpointOrEmpty(string? provider) -> string!
+static RimLLM.Manager.RimLLMEmbeddingService.GetMainProviderIdForEmbedding(string? embeddingProvider) -> string!
+static RimLLM.Manager.RimLLMEmbeddingService.GetModelListKey(string! embeddingProvider) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.Deserialize<T>(string! json) -> T?
+static RimLLM.Manager.RimLLMJsonHelper.DeserializeAndValidate<T>(string! json) -> T
+static RimLLM.Manager.RimLLMJsonHelper.DeserializeStructured<T>(string! rawResponse, RimLLM.IRimLLMSettings! settings) -> T
+static RimLLM.Manager.RimLLMJsonHelper.ExtractJsonBlock(string! input) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.GetSampleJson(System.Type! type) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.GetSampleJson<T>() -> string!
+static RimLLM.Manager.RimLLMJsonHelper.Options.get -> System.Text.Json.JsonSerializerOptions!
+static RimLLM.Manager.RimLLMJsonHelper.RepairJson(string! json) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.Serialize(object? value) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.Serialize<T>(T value) -> string!
+static RimLLM.Manager.RimLLMJsonHelper.ValidateRequiredMembers(object! value, System.Type! type, System.Collections.Generic.HashSet<System.Type!>! visitedTypes) -> void
+static RimLLM.Manager.RimLLMSchemaBuilder.Build(System.Type! type) -> RimLLM.Manager.RimLLMSchemaResult!
+static RimLLM.Manager.RimLLMSchemaBuilder.BuildJson(System.Type! type) -> string!
+static RimLLM.Manager.RimLLMSchemaBuilder.ContainsOpenEndedMap(System.Type! type) -> bool
+static RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.Get(string! providerId) -> RimLLM.Manager.Services.RimLLMDecisionProvider!
+static RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.GetDefaultEndpoint(string! providerId) -> string!
+static RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.TryGet(string! providerId, out RimLLM.Manager.Services.RimLLMDecisionProvider? provider) -> bool
+static RimLLM.Manager.Services.RimLLMDecisionService.GetModelListKey(string! providerId) -> string!
+static RimLLM.Mod.ChatTestDrawer.DrawChatTestSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.ChatTestDrawer.Initialize(RimLLM.Mod.RimLLMSettings! settings) -> void
+static RimLLM.Mod.CompatSettingsDrawer.DrawCompatSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.DebugSettingsDrawer.DrawDebugSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.DecisionSettingsDrawer.ActiveDecisionSubTab.get -> string!
+static RimLLM.Mod.DecisionSettingsDrawer.ActiveDecisionSubTab.set -> void
+static RimLLM.Mod.DecisionSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.DecisionSettingsDrawer.GetProviderDisplayName(string! providerId) -> string!
+static RimLLM.Mod.EmbeddingSettingsDrawer.ActiveEmbeddingSubTab.get -> string!
+static RimLLM.Mod.EmbeddingSettingsDrawer.ActiveEmbeddingSubTab.set -> void
+static RimLLM.Mod.EmbeddingSettingsDrawer.DrawEmbeddingSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.EmbeddingSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.EmbeddingSettingsDrawer.GetProviderDisplayName(string! providerId) -> string!
+static RimLLM.Mod.GenericProviderSubTabDrawer.DrawGenericProviderSettings(Verse.Listing_Standard! listing, string! providerId) -> void
+static RimLLM.Mod.ModelSettingsDrawer.DrawModelSettings(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.ProviderSettingsDrawer.ActiveProviderSubTab.get -> string!
+static RimLLM.Mod.ProviderSettingsDrawer.ActiveProviderSubTab.set -> void
+static RimLLM.Mod.ProviderSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.RimLLMSettings.GetDefaultDecisionEndpoint(string! provider) -> string!
+static RimLLM.Mod.RimLLMSettings.GetDefaultEmbeddingEndpoint(string! provider) -> string!
+static RimLLM.Mod.RimLLMMarkdown.CellToRichText(string! cellMarkdown) -> string!
+static RimLLM.Mod.RimLLMMarkdown.EscapeCode(string! text) -> string!
+static RimLLM.Mod.RimLLMMarkdown.ToRichText(string? markdown) -> string?
+static RimLLM.Mod.RimLLMMarkdownTable.FitColumns(float[]! natural, float width) -> float[]!
+static RimLLM.Mod.RimLLMMarkdownTable.Layout(System.Collections.Generic.IReadOnlyList<string![]!>! rows, float width, System.Func<string!, string!>? renderCell = null) -> RimLLM.Mod.RimLLMMarkdownTable!
+static RimLLM.Mod.RimLLMMarkdownTable.Split(string! markdown) -> System.Collections.Generic.List<RimLLM.Mod.RimLLMMarkdownSegment>!
+static RimLLM.Mod.RimLLMSettingsUI.Initialize(RimLLM.Mod.RimLLMSettings! settings) -> void
+static RimLLM.Mod.RimLLMUIStyle.DrawHint(Verse.Listing_Standard! listing, string! text) -> void
+static RimLLM.Mod.RimLLMUIStyle.DrawMaskableKeyField(UnityEngine.Rect inputRect, UnityEngine.Rect revealRect, string! value, ref bool revealed) -> string!
+static RimLLM.Mod.RimLLMUIStyle.DrawRatioBar(UnityEngine.Rect rect, float fillPercent, UnityEngine.Color track, UnityEngine.Color fill, string! label) -> void
+static RimLLM.Mod.RimLLMUIStyle.DrawStatusRow(UnityEngine.Rect rowRect, UnityEngine.Color statusColor, string! title, string! badge, UnityEngine.Color tint, float rightInset = 0) -> bool
+static RimLLM.Mod.RimLLMUIStyle.FilterModels(System.Collections.Generic.IEnumerable<string!>! models, string! filter) -> System.Collections.Generic.List<string!>!
+static RimLLM.Mod.RimLLMUIStyle.FilterModels(System.Collections.Generic.IEnumerable<string!>! models, string! filter, string? vendor) -> System.Collections.Generic.List<string!>!
+static RimLLM.Mod.RimLLMUIStyle.FilterModelsCached(string! cacheKey, int version, string! filter, System.Func<System.Collections.Generic.IList<string!>!>! sourceProvider) -> System.Collections.Generic.List<string!>!
+static RimLLM.Mod.RimLLMUIStyle.FilterModelsCached(string! cacheKey, int version, string! filter, System.Func<System.Collections.Generic.IList<string!>!>! sourceProvider, string? vendor) -> System.Collections.Generic.List<string!>!
+static RimLLM.Mod.RimLLMUIStyle.GetModelVendor(string? providerId) -> string?
+static RimLLM.Mod.RimLLMUIStyle.MaskApiKey(string! apiKey) -> string!
+static RimLLM.Mod.RimLLMUIStyle.TruncateCached(string! text, float width) -> string!
+static RimLLM.Mod.ServiceConsumersDrawer.DrawServiceConsumers(Verse.Listing_Standard! listing) -> void
+static RimLLM.Mod.SetupWizardDrawer.DrawSetupWizard(Verse.Listing_Standard! listing) -> void
+static RimLLM.ProviderIds.HasChinaEndpoint(string! providerId) -> bool
+static RimLLM.ProviderIds.HasCustomEndpoint(string! providerId) -> bool
+static RimLLM.ProviderIds.IsPlayer2CloudEndpoint(string? endpoint) -> bool
+static RimLLM.ProviderIds.ParseProviderId(string! fallbackEntry) -> string?
+static RimLLM.ProviderIds.RequiresApiKey(string! providerId, string? endpoint) -> bool
+static RimLLM.ProviderIds.TrySplitModelId(string! entry, out string? providerId, out string? modelName) -> bool
+static RimLLM.Providers.OpenAIProvider.CreateOpenAiChatClient(string! apiKey, string! model, string? endpoint = null) -> Microsoft.Extensions.AI.IChatClient!
+static RimLLM.Providers.OpenAIProvider.IsOpenAiReasoningModel(string! modelName) -> bool
+static RimLLM.Providers.OpenAIProvider.NormalizeEndpoint(string? endpoint) -> string?
+static RimLLM.RimLLMChatOptions.IsFallbackModelId(string! modelId) -> bool
+static RimLLM.RimLLMClientExtensions.GetResponseObjectAsync<T>(this Microsoft.Extensions.AI.IChatClient! client, System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.ChatMessage!>! messages, RimLLM.RimLLMChatOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+static RimLLM.RimLLMClientExtensions.WereToolsStripped(this Microsoft.Extensions.AI.ChatResponse! response) -> bool
+static RimLLM.RimLLMClientExtensions.WereToolsStripped(this Microsoft.Extensions.AI.ChatResponseUpdate! update) -> bool
+static RimLLM.RimLLMProvider.CreateChatClient(string! modId) -> Microsoft.Extensions.AI.IChatClient!
+static RimLLM.RimLLMProvider.CreateDecisionService(string! modId) -> RimLLM.RimLLMDecisionClient!
+static RimLLM.RimLLMProvider.CreateEmbeddingGenerator(string! modId) -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>!
+static RimLLM.RimLLMProvider.FetchProviderModelsAsync(string! providerId) -> System.Threading.Tasks.Task<System.Collections.Generic.List<string!>!>!
+static RimLLM.RimLLMProvider.GetContextWindow(string! modelId) -> int?
+static RimLLM.RimLLMProvider.GetDecisionAvailability() -> RimLLM.DecisionAvailability!
+static RimLLM.RimLLMProvider.GetEffectiveCapabilities(string? preferredModelId = null) -> RimLLM.LLMProviderCapabilities!
+static RimLLM.RimLLMProvider.GetFallbackChain() -> System.Collections.Generic.List<string!>!
+static RimLLM.RimLLMProvider.GetRegisteredProviderIds() -> System.Collections.Generic.List<string!>!
+static RimLLM.RimLLMProvider.RegisterProvider(RimLLM.Providers.ILLMProvider! provider) -> void
+static RimLLM.RimLLMProvider.SupportsVision(string! modelId) -> bool?
+static RimLLM.RimLLMProvider.TestProviderAsync(string! providerId) -> System.Threading.Tasks.Task<RimLLM.TestResult!>!
+static readonly RimLLM.Manager.Services.RimLLMDecisionProviderCatalog.All -> System.Collections.Generic.IReadOnlyList<RimLLM.Manager.Services.RimLLMDecisionProvider!>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.FetchStatus -> System.Collections.Generic.Dictionary<string!, string!>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.Fetching -> System.Collections.Generic.Dictionary<string!, bool>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.ModelFilters -> System.Collections.Generic.Dictionary<string!, string!>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.ModelScrollPositions -> System.Collections.Generic.Dictionary<string!, UnityEngine.Vector2>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.RevealedKeys -> System.Collections.Generic.Dictionary<string!, bool>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.TestStatus -> System.Collections.Generic.Dictionary<string!, string!>!
+static readonly RimLLM.Mod.GenericProviderSubTabDrawer.Testing -> System.Collections.Generic.Dictionary<string!, bool>!
+static readonly RimLLM.ProviderIds.BuiltIn -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual RimLLM.Providers.OpenAIProvider.BuildChatOptions(Microsoft.Extensions.AI.ChatOptions? requestOptions, string! model, Microsoft.Extensions.AI.ChatOptions! options) -> void
+virtual RimLLM.Providers.OpenAIProvider.Capabilities.get -> RimLLM.LLMProviderCapabilities!
+virtual RimLLM.Providers.OpenAIProvider.CreateChatClient(string! model) -> Microsoft.Extensions.AI.IChatClient!
+virtual RimLLM.Providers.OpenAIProvider.DefaultEndpoint.get -> string!
+virtual RimLLM.Providers.OpenAIProvider.FetchAvailableModelsAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.List<string!>!>!
+virtual RimLLM.Providers.OpenAIProvider.IsKnownNonReasoningModel(string! modelName) -> bool
+virtual RimLLM.Providers.OpenAIProvider.MapEffortLiteral(Microsoft.Extensions.AI.ReasoningEffort effort) -> string?
+virtual RimLLM.Providers.OpenAIProvider.ProviderId.get -> string!
+virtual RimLLM.Providers.OpenAIProvider.TestConnectionAsync() -> System.Threading.Tasks.Task<RimLLM.TestResult!>!
+virtual RimLLM.Providers.OpenAIProvider.TestConnectionAsync(string! model) -> System.Threading.Tasks.Task<RimLLM.TestResult!>!

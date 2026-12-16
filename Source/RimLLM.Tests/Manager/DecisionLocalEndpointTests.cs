@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using NUnit.Framework.Legacy;
+using RimLLM.Manager;
+using RimLLM.Manager.Services;
+using TypeSafeAI;
+
+namespace RimLLM.Tests;
+
+/// <summary>
+/// 本機架設決策服務的測試：Ollama、Unsloth 等自架服務只提供明文 HTTP，
+/// 框架把明文端點原樣交給 SDK，不做任何傳輸層改寫。
+/// 這裡驗證請求確實走 http、明文端點不要求金鑰，而且遠端供應商的行為完全沒變。
+/// </summary>
+[TestFixture]
+[NonParallelizable]
+public class DecisionLocalEndpointTests
+{
+    private const string TestModId = "rimllm.tests.localdecision";
+
+    private DecisionTestDoubles.FakeJevHandler _handler;
+    private Func<HttpMessageHandler> _originalMessageHandlerFactory;
+    private static readonly string[] expected = ["default", "laya"];
+    private static readonly string[] expectedSingleModelId = ["a"];
+
+    [SetUp]
+    public void SetUp()
+    {
+        _handler = new DecisionTestDoubles.FakeJevHandler();
+        _originalMessageHandlerFactory = RimLLMDecisionService.MessageHandlerFactory;
+        RimLLMDecisionService.MessageHandlerFactory = () => _handler;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        RimLLMDecisionService.MessageHandlerFactory = _originalMessageHandlerFactory;
+        _handler = null;
+    }
+
+    // ---------- 端點路由 ----------
+
+    [Test]
+    public void PlaintextEndpoint_IsDetectedByScheme()
+    {
+        ClassicAssert.IsTrue(DecisionEndpointRouting.IsPlaintext("http://localhost:11434"));
+        ClassicAssert.IsTrue(DecisionEndpointRouting.IsPlaintext("http://192.168.1.5:8888"));
+        ClassicAssert.IsFalse(DecisionEndpointRouting.IsPlaintext("https://api.typesafe.ai"));
+        ClassicAssert.IsFalse(DecisionEndpointRouting.IsPlaintext("not a uri"));
+        ClassicAssert.IsFalse(DecisionEndpointRouting.IsPlaintext(""));
+    }
+
+    [Test]
+    public void BaseUrl_ForPlaintextEndpoint_KeepsHttpAndPort()
+    {
+        Uri baseUrl = DecisionEndpointRouting.GetBaseUrl("http://localhost:11434");
+
+        ClassicAssert.AreEqual(Uri.UriSchemeHttp, baseUrl.Scheme);
+        ClassicAssert.AreEqual("localhost", baseUrl.Host);
+        ClassicAssert.AreEqual(11434, baseUrl.Port);
+    }
+
+    [Test]
+    public void BaseUrl_ForHttpsEndpoint_IsUnchanged()
+    {
+        Uri baseUrl = DecisionEndpointRouting.GetBaseUrl("https://api.typesafe.ai");
+
+        ClassicAssert.AreEqual("https://api.typesafe.ai/", baseUrl.ToString());
+    }
+
+    [Test]
+    public void BaseUrl_ForAnUnsupportedScheme_IsRejected()
+    {
+        ClassicAssert.Throws<UriFormatException>(() =>
+            DecisionEndpointRouting.GetBaseUrl("ftp://example.com"));
+        ClassicAssert.Throws<UriFormatException>(() =>
+            DecisionEndpointRouting.GetBaseUrl("not a uri"));
+    }
+
+    [Test]
+    public void BaseUrl_HandlesDefaultPortsIpv6AndLanHosts()
+    {
+        // 沒寫 port 的端點要落在 scheme 的預設埠。
+        Uri defaultPort = DecisionEndpointRouting.GetBaseUrl("http://localhost");
+        ClassicAssert.AreEqual(80, defaultPort.Port);
+        ClassicAssert.AreEqual("localhost", defaultPort.Authority);
+
+        // IPv6：主機名稱自帶方括號，不能被重複包一次。
+        ClassicAssert.AreEqual("[::1]:8888", DecisionEndpointRouting.GetBaseUrl("http://[::1]:8888").Authority);
+
+        // 區網主機：玩家自己架在別台機器上，同樣照明文送。
+        ClassicAssert.AreEqual("192.168.1.5:11434", DecisionEndpointRouting.GetBaseUrl("http://192.168.1.5:11434").Authority);
+    }
+
+    // ---------- 明文端點的實際請求 ----------
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_AgainstPlaintextEndpoint_ActuallyUsesHttp()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Ollama;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Ollama] = "test-model";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Ollama] = "http://localhost:11434";
+        // 本機服務不需要金鑰：這裡刻意不設定金鑰。
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        (QuestionSet plan, NoulHandle handle) = DecisionTestDoubles.OneQuestion();
+        QuestionSetResult result = await client.EvaluateWithProviderAsync(
+            "state", plan, RimLLMDecisionProviderCatalog.Ollama);
+
+        ClassicAssert.AreEqual(0.75, result.Get(handle).Probability, 1e-9);
+        ClassicAssert.AreEqual(1, _handler.RequestUris.Count);
+        // 送出的必須是玩家設定的明文 http。
+        ClassicAssert.AreEqual("http://localhost:11434/v1/systemone", _handler.RequestUris[0].ToString());
+        ClassicAssert.AreEqual(Uri.UriSchemeHttp, _handler.RequestUris[0].Scheme);
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_AgainstPlaintextEndpoint_SendsAPlaceholderKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Ollama;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Ollama] = "test-model";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Ollama] = "http://localhost:11434";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await client.EvaluateWithProviderAsync(
+            "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Ollama);
+
+        // SDK 拒絕空金鑰，所以框架送佔位值過去。
+        ClassicAssert.AreEqual(
+            $"Bearer {DecisionEndpointRouting.PlaintextPlaceholderKey}",
+            _handler.AuthorizationHeaders[0]);
+    }
+
+    [Test]
+    public async Task FetchModelsAsync_AgainstPlaintextEndpoint_UsesHttpModelsPath()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Unsloth;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Unsloth] = "test-model";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Unsloth] = "http://localhost:8888";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        IReadOnlyList<string> models = await client.FetchModelsAsync(RimLLMDecisionProviderCatalog.Unsloth);
+
+        ClassicAssert.AreEqual(2, models.Count);
+        ClassicAssert.AreEqual("http://localhost:8888/v1/models", _handler.RequestUris[0].ToString());
+    }
+
+    [Test]
+    public async Task FetchModelsAsync_OpenAiShapedList_IsRequeriedForDecisionModelsAndConverted()
+    {
+        // Unsloth 的 /v1/models 是 OpenAI 格式，且要帶 output_modalities=decisions 才列出決策模型。
+        _handler.ModelsResponseBody =
+            "{\"object\":\"list\",\"data\":[{\"id\":\"default\",\"object\":\"model\",\"owned_by\":\"unsloth\"}," +
+            "{\"id\":\"laya\",\"object\":\"model\",\"owned_by\":\"unsloth\"}]}";
+
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Unsloth;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Unsloth] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Unsloth] = "sk-unsloth-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Unsloth] = "http://localhost:8888";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        IReadOnlyList<string> models = await client.FetchModelsAsync(RimLLMDecisionProviderCatalog.Unsloth);
+
+        CollectionAssert.AreEquivalent(expected, models);
+        ClassicAssert.AreEqual(2, _handler.RequestUris.Count);
+        ClassicAssert.AreEqual(
+            "http://localhost:8888/v1/models?output_modalities=decisions",
+            _handler.RequestUris[1].ToString());
+        // 重查時要帶同一把金鑰。
+        ClassicAssert.AreEqual("Bearer sk-unsloth-key", _handler.AuthorizationHeaders[1]);
+    }
+
+    [Test]
+    public void OpenAiModelIds_AreOnlyReadFromOpenAiShapedBodies()
+    {
+        CollectionAssert.AreEqual(
+            expectedSingleModelId,
+            OpenAiModelListAdapterHandler.TryReadOpenAiModelIds("{\"data\":[{\"id\":\"a\"},{\"id\":\"\"},{}]}"));
+        ClassicAssert.IsNull(OpenAiModelListAdapterHandler.TryReadOpenAiModelIds(
+            "{\"models\":[{\"name\":\"jev\",\"description\":\"\",\"release_date\":\"\"}]}"));
+        ClassicAssert.IsNull(OpenAiModelListAdapterHandler.TryReadOpenAiModelIds("not json"));
+    }
+
+    [Test]
+    public async Task PlaintextEndpoint_WithoutKey_DoesNotThrowInvalidKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Local;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Local] = "test-model";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Local] = "http://localhost:8000";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        QuestionSetResult result = await client.EvaluateWithProviderAsync(
+            "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Local);
+
+        ClassicAssert.IsNotNull(result);
+        ClassicAssert.AreEqual(1, _handler.RequestUris.Count);
+    }
+
+    // ---------- 遠端供應商行為不變 ----------
+
+    [Test]
+    public async Task HttpsEndpoint_WithoutKey_StillRefusesWithInvalidKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = "https://api.typesafe.ai";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.TypeSafe));
+
+        ClassicAssert.AreEqual(LLMError.InvalidKey, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris, "缺金鑰時不得送出任何網路請求");
+    }
+
+    [Test]
+    public async Task HttpsEndpoint_KeepsUsingHttpsOnTheWire()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = "https://api.typesafe.ai";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await client.EvaluateWithProviderAsync(
+            "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.TypeSafe);
+
+        ClassicAssert.AreEqual("https://api.typesafe.ai/v1/systemone", _handler.RequestUris[0].ToString());
+        ClassicAssert.AreEqual("Bearer type-safe-key", _handler.AuthorizationHeaders[0]);
+    }
+
+    [Test]
+    public async Task PlaintextEndpoint_WithARealKey_SendsThatKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Unsloth;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Unsloth] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Unsloth] = "sk-unsloth-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Unsloth] = "http://localhost:8888";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await client.EvaluateWithProviderAsync(
+            "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Unsloth);
+
+        ClassicAssert.AreEqual("Bearer sk-unsloth-key", _handler.AuthorizationHeaders[0]);
+    }
+
+    // ---------- 可用狀態查詢 ----------
+
+    [Test]
+    public void GetDecisionAvailability_ForPlaintextProvider_ReportsThatNoKeyIsRequired()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Ollama;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Ollama] = "test-model";
+
+        DecisionAvailability availability = DecisionTestDoubles.WithManager(
+            settings, RimLLMProvider.GetDecisionAvailability);
+
+        ClassicAssert.IsTrue(availability.Enabled);
+        ClassicAssert.AreEqual(RimLLMDecisionProviderCatalog.Ollama, availability.ProviderId);
+        ClassicAssert.IsFalse(availability.HasKey);
+        ClassicAssert.IsFalse(availability.RequiresKey);
+        ClassicAssert.AreEqual("http://localhost:11434", availability.Endpoint);
+        ClassicAssert.AreEqual("test-model", availability.Model);
+    }
+
+    [Test]
+    public void GetDecisionAvailability_ForHttpsProvider_StillRequiresAKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+
+        DecisionAvailability availability = DecisionTestDoubles.WithManager(
+            settings, RimLLMProvider.GetDecisionAvailability);
+
+        ClassicAssert.IsTrue(availability.Enabled);
+        ClassicAssert.IsFalse(availability.HasKey);
+        ClassicAssert.IsTrue(availability.RequiresKey);
+    }
+}

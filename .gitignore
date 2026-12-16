@@ -1,5 +1,5 @@
 # ==============================================================================
-# RimLLM Framework - Git Ignore Rules
+# RimLLM - Git Ignore Rules
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -61,10 +61,10 @@ Thumbs.db
 ehthumbs.db
 [Dd]esktop.ini
 # ------------------------------------------------------------------------------
-# 6. In-game test mod build output (Source/RimLLM Framework.InGameTests)
+# 6. In-game test mod build output (Source/RimLLM.InGameTests)
 # ------------------------------------------------------------------------------
-Source/RimLLM Framework.InGameTests/Mod/Assemblies/
-Source/RimLLM Framework.InGameTests/Mod/Configs/
+Source/RimLLM.InGameTests/Mod/Assemblies/
+Source/RimLLM.InGameTests/Mod/Configs/
 
 # 第三方參考組件（授權未明，不進公開 repo；取得方式見各目錄 README）
 Source/Libs/RimTalk/*.dll

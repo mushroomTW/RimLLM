@@ -1,0 +1,452 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.AI;
+using RimLLM.Core;
+
+namespace RimLLM.Manager;
+
+/// <summary>
+/// 備援路由：依設定的 fallback chain 逐一嘗試「供應商 + 模型」候選，
+/// 並把成敗回報給健康帳本與用量日誌。
+/// </summary>
+/// <remarks>
+/// 建構在 MEAI 的 <see cref="FailoverChatClient"/> 之上：基底類別負責呼叫、串流
+/// 承諾狀態與嘗試上限，本類別只負責「下一個試誰」與「試完之後記什麼」。
+/// MEAI 規定「串流一旦把內容吐給呼叫端，就不再
+/// 切換供應商」，因此串流中途換供應商的能力不復存在，錯誤會直接上拋。
+/// </remarks>
+internal sealed class RimLLMFailoverChatClient : FailoverChatClient
+{
+    private readonly IRimLLMSettings _settings;
+    private readonly RimLLMHealthLedger _healthLedger;
+    private readonly RimLLMUsageTracker _usageTracker;
+    private readonly RimLLMFallbackPipeline _policy;
+    private readonly string _modId;
+
+    /// <summary>
+    /// 併發名額佇列。以每個候選嘗試為單位取得名額：名額若在路由外層取得，
+    /// 重試前的指數退避（最長 60 秒）會一直占著名額，MaxConcurrentRequests 預設很小，
+    /// 一個被限流的供應商就能讓其他 Mod 的請求全部排隊。測試可傳 null 略過排隊。
+    /// </summary>
+    private readonly RimLLMRequestQueue? _queue;
+
+    /// <summary>
+    /// 標記本次請求是串流。RoutingContext 不帶這個資訊，而候選用盡時要擲出的錯誤碼
+    /// 取決於串流與否，因此以框架私有鍵夾在 ChatOptions 上傳遞。
+    /// </summary>
+    private const string StreamingKey = "rimllm_streaming";
+
+    /// <summary>
+    /// 每個請求的選擇進度。RoutingContext 由基底類別逐請求建立且不帶使用者狀態，
+    /// 因此以它作為鍵掛在弱參考表上，請求結束後交給 GC 回收。
+    /// </summary>
+    private readonly ConditionalWeakTable<RoutingContext, RequestState> _states =
+        [];
+
+    private sealed class RequestState
+    {
+        public List<RimLLMFallbackPipeline.ResolvedCandidate>? Candidates;
+        public int Index = -1;
+        public int AttemptOnCurrent;
+        public bool SawRetryableFailureOnCurrent;
+        public Exception? LastException;
+        /// <summary>最後一次失敗嘗試的耗時（已扣除排隊等待），供候選失敗日誌使用。</summary>
+        public long LastAttemptMs;
+        public DateTime StartTime = DateTime.Now;
+        public Stopwatch Total = Stopwatch.StartNew();
+        /// <summary>
+        /// 目前這次嘗試結算的 token。嘗試之間循序執行，失敗的嘗試不會觸發用量回呼，
+        /// 因此單一欄位足以保存「最後一次成功結算」；每次選擇候選時先歸零。
+        /// 寫入發生在背景執行緒、讀取在路由回呼，兩者由嘗試 Task 的完成先後排序。
+        /// </summary>
+        public UsageTokens LastUsage;
+
+        public RimLLMFallbackPipeline.ResolvedCandidate Current => (Candidates ?? throw new InvalidOperationException("候選尚未解析。"))[Index];
+    }
+
+    public RimLLMFailoverChatClient(
+        IRimLLMSettings settings,
+        RimLLMHealthLedger healthLedger,
+        RimLLMUsageTracker usageTracker,
+        RimLLMFallbackPipeline policy,
+        string modId,
+        RimLLMRequestQueue? queue = null)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _healthLedger = healthLedger ?? throw new ArgumentNullException(nameof(healthLedger));
+        _usageTracker = usageTracker ?? throw new ArgumentNullException(nameof(usageTracker));
+        _policy = policy ?? throw new ArgumentNullException(nameof(policy));
+        _modId = modId;
+        _queue = queue;
+
+        MaximumAttemptsPerRequest = null;
+    }
+
+    /// <summary>
+    /// 組出備援路由。外面固定再包一層 <see cref="RequestMarkerChatClient"/>：
+    /// 候選用盡時要擲出的錯誤碼取決於串流與否，而 RoutingContext 不帶這個資訊、
+    /// FailoverChatClient 又把兩個入口都 sealed 了，只能在進入路由之前先標記。
+    /// </summary>
+    public static IChatClient Create(
+        IRimLLMSettings settings,
+        RimLLMHealthLedger healthLedger,
+        RimLLMUsageTracker usageTracker,
+        RimLLMFallbackPipeline policy,
+        string modId,
+        RimLLMRequestQueue queue)
+    {
+        return new RequestMarkerChatClient(
+            new RimLLMFailoverChatClient(settings, healthLedger, usageTracker, policy, modId, queue), modId);
+    }
+
+    private sealed class RequestMarkerChatClient : DelegatingChatClient
+    {
+        private const int MaxCacheKeyLength = 64;
+        private readonly string _cacheKey;
+
+        public RequestMarkerChatClient(IChatClient innerClient, string modId)
+            : base(innerClient)
+        {
+            string key = "rimllm-" + modId;
+            _cacheKey = key.Length > MaxCacheKeyLength ? key.Substring(0, MaxCacheKeyLength) : key;
+        }
+
+        public override Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            return base.GetResponseAsync(messages, Mark(options), cancellationToken);
+        }
+
+        private ChatOptions Mark(ChatOptions? options)
+        {
+            ChatOptions marked = options?.Clone() ?? new ChatOptions();
+            (marked.AdditionalProperties ??= [])[RimLLMChatOptions.PromptCacheKeyKey] = _cacheKey;
+            return marked;
+        }
+
+        public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            ChatOptions marked = Mark(options);
+            marked.AdditionalProperties![StreamingKey] = true;
+            return base.GetStreamingResponseAsync(messages, marked, cancellationToken);
+        }
+    }
+
+    protected override async ValueTask<IChatClient> SelectClientAsync(
+        RoutingContext context,
+        CancellationToken cancellationToken)
+    {
+        RequestState state = _states.GetValue(context, _ => new RequestState());
+
+        if (state.Candidates == null)
+        {
+            state.Candidates = _policy.ResolveCandidates(
+                PreferredModel(context),
+                RimLLMChatOptions.GetMinFallbackLevel(context.ChatOptions),
+                strictPreferred: RimLLMChatOptions.GetStrictModel(context.ChatOptions));
+            state.Index = 0;
+        }
+        else
+        {
+            // 只有在上一次嘗試失敗後基底類別才會再次選擇，因此走到這裡代表要決定
+            // 「重試同一個候選」還是「換下一個候選」。
+            await AdvanceAsync(state, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (state.Index >= state.Candidates.Count)
+        {
+            Exhausted(state, context.ChatOptions);
+        }
+
+        var candidate = state.Current;
+        if (RimLLMLog.Enabled)
+        {
+            RimLLMLog.Message(state.AttemptOnCurrent > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Attempting to call provider: {candidate.ProviderId} (Model: {candidate.ModelName}), retrying attempt {state.AttemptOnCurrent + 1}...")
+                : $"[RimLLM] Attempting to call provider: {candidate.ProviderId} (Model: {candidate.ModelName})");
+        }
+
+        IChatClient candidateClient = new RimLLMProviderChatClient(
+            candidate.Provider, candidate.ModelName, _settings,
+            tokens => { state.LastUsage = tokens; },
+            _usageTracker);
+        // 新嘗試先歸零：失敗的嘗試不會觸發回呼，殘留值會誤植到下一次成功的日誌。
+        state.LastUsage = default;
+        // 名額包在單一嘗試外面：嘗試結束（成功、失敗或串流列舉完）即歸還，退避等待不占名額。
+        return _queue != null ? new RimLLMRequestQueueChatClient(candidateClient, _queue) : candidateClient;
+    }
+
+    /// <summary>
+    /// 工具迴圈的續輪沿用上一步實際回應的候選：輪替與最小延遲策略若逐步換模型，
+    /// 前綴快取與推理續傳每一步都會失效。
+    /// </summary>
+    private static string? PreferredModel(RoutingContext context)
+    {
+        string? requested = context.ChatOptions?.ModelId;
+        if (!string.IsNullOrEmpty(requested) && !RimLLMChatOptions.IsFallbackModelId(requested)) return requested;
+        if (!RimLLMGuardChatClient.IsToolLoopContinuation(context.Messages)) return requested;
+
+        object? tag = context.Messages
+            .LastOrDefault(m => m.Role == ChatRole.Assistant && m.Contents.Any(c => c is FunctionCallContent))?
+            .Contents.OfType<FunctionCallContent>()
+            .Select(c => c.AdditionalProperties?.GetValueOrDefault(RimLLMProviderChatClient.CandidateKey))
+            .FirstOrDefault(v => v != null);
+        return tag?.ToString() ?? requested;
+    }
+
+    /// <summary>
+    /// 結算候選：一次請求對同一個候選的所有重試合計只記一次失敗。
+    /// 逐次記錄會讓單一次網路抖動就把連續失敗數推過熔斷門檻
+    ///並把健康的目標冤枉冷卻數分鐘。
+    /// </summary>
+    private void SettleCandidate(RequestState state, string healthKey)
+    {
+        if (state.SawRetryableFailureOnCurrent)
+        {
+            _healthLedger.RecordFailure(healthKey, isRetryable: true);
+            state.SawRetryableFailureOnCurrent = false;
+        }
+    }
+
+    /// <summary>
+    /// 把候選的失敗記到該供應商名下，與結算健康度同一個粒度：一個候選的所有重試合計一筆。
+    /// 只記總結性的 FallbackChain 條目的話，供應商的成功率永遠是 100%。
+    /// </summary>
+    private void RecordCandidateFailure(RequestState state, RimLLMFallbackPipeline.ResolvedCandidate candidate)
+    {
+        try
+        {
+            _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+            {
+                Timestamp = state.StartTime,
+                ModId = _modId,
+                Provider = candidate.ProviderId,
+                Model = candidate.ModelName,
+                Success = false,
+                ErrorMessage = state.LastException?.Message,
+                LatencyMs = state.LastAttemptMs,
+                // 串流中途失敗時，已結算的用量仍是真實花費。
+                PromptTokens = state.LastUsage.Prompt,
+                CompletionTokens = state.LastUsage.Completion
+            });
+        }
+        catch (Exception ex)
+        {
+            // 日誌失敗不得取代請求本身的結果或打斷備援。
+            if (RimLLMLog.Enabled)
+            {
+                RimLLMLog.Warning($"[RimLLM] Failed to record candidate failure: {RimLLMLog.SanitizeForLog(ex.Message, 200)}");
+            }
+        }
+    }
+
+    private async Task AdvanceAsync(RequestState state, CancellationToken cancellationToken)
+    {
+        var candidate = state.Current;
+        bool retryable = RimLLMFallbackPipeline.IsRetryableException(state.LastException);
+        bool waitTooLong = RimLLMFallbackPipeline.ExceedsRetryAfterLimit(state.LastException);
+        int maxRetries = _settings.MaxRetries;
+
+        if (retryable && !waitTooLong && state.AttemptOnCurrent < maxRetries)
+        {
+            float delay = RimLLMFallbackPipeline.ResolveRetryDelay(
+                _settings.RetryDelay, state.AttemptOnCurrent, state.LastException);
+
+            if (RimLLMLog.Enabled)
+            {
+                RimLLMLog.Warning(string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) call failed: {RimLLMLog.SanitizeForLog(state.LastException?.Message, 300)}. Retrying in {delay:F1} seconds..."));
+            }
+            if (delay > 0f)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(delay), cancellationToken).ConfigureAwait(false);
+            }
+
+            state.AttemptOnCurrent++;
+            return;
+        }
+
+        if (!retryable)
+        {
+            if (RimLLMLog.Enabled)
+            {
+                RimLLMLog.Warning($"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) returned a non-retryable error: {RimLLMLog.SanitizeForLog(state.LastException?.Message, 300)}. Fallbacking to the next entry.");
+                // 非重試類錯誤多半是請求組裝或 SDK 層的問題，只有訊息無從定位；
+                // 詳細日誌開啟時一併輸出完整例外鏈與堆疊。
+                RimLLMLog.Message($"[RimLLM] Non-retryable error detail:\n{RimLLMLog.SanitizeForLog(state.LastException?.ToString(), 4000)}");
+            }
+        }
+        else
+        {
+            if (RimLLMLog.Enabled)
+            {
+                RimLLMLog.Warning(waitTooLong
+                    ? $"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) asked to wait longer than the retry limit. Fallbacking to the next entry."
+                    : string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) reached maximum retries ({maxRetries}). Fallbacking to the next entry."));
+            }
+        }
+
+        SettleCandidate(state, RimLLMFallbackPipeline.HealthKey(candidate));
+        RecordCandidateFailure(state, candidate);
+
+        state.Index++;
+        state.AttemptOnCurrent = 0;
+    }
+
+    /// <summary>
+    /// 候選用盡。選擇失敗不會觸發 OnRoutingUpdateAsync，因此收尾日誌必須在這裡寫。
+    /// 擲出的例外沿用最後一個候選的錯誤碼與 Retry-After：呼叫端靠它們分辨額度用盡、
+    /// 限流或金鑰錯誤，一律蓋成同一個錯誤碼的話 SDK 的錯誤契約就形同虛設。
+    /// </summary>
+    private void Exhausted(RequestState state, ChatOptions? options)
+    {
+        // 最後一個候選的失敗已由 AdvanceAsync 在換手前結算，這裡只需寫收尾日誌。
+        state.Total.Stop();
+        _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+        {
+            Timestamp = state.StartTime,
+            ModId = _modId,
+            Provider = "FallbackChain",
+            Model = "None",
+            Success = false,
+            ErrorMessage = state.LastException?.Message ?? "All fallbacks failed",
+            LatencyMs = state.Total.ElapsedMilliseconds
+        });
+
+        bool streaming = RimLLMChatOptions.ReadAdditional(options, StreamingKey, fallback: false);
+        string? lastError = RimLLMLog.SanitizeForLog(state.LastException?.Message, 300);
+        string message = streaming
+            ? $"All fallback attempts failed, unable to establish stream connection. Last error: {lastError}"
+            : $"All fallback attempts failed. Last error: {lastError}";
+
+        if (state.LastException is RimLLMException last)
+        {
+            throw new RimLLMException(last.Error, message, last)
+            {
+                RetryAfter = last.RetryAfter,
+                HttpStatusCode = last.HttpStatusCode,
+                IsBalanceExhausted = last.IsBalanceExhausted
+            };
+        }
+
+        // 最後的失敗不是框架已分類的錯誤：串流沿用 ProviderOffline，下游以它顯示離線提示。
+        throw new RimLLMException(streaming ? LLMError.ProviderOffline : LLMError.Unknown, message, state.LastException);
+    }
+
+    protected override ValueTask OnRoutingUpdateAsync(
+        RoutingContext context,
+        FailoverChatClientAttempt attempt,
+        bool isTerminal,
+        CancellationToken cancellationToken)
+    {
+        if (!_states.TryGetValue(context, out RequestState? state) || state.Candidates == null)
+        {
+            return default;
+        }
+
+        // 這個回呼擲出的例外會取代請求本身已經產生的回應或錯誤，
+        // 因此帳本與日誌的失敗絕不能往外冒。
+        try
+        {
+            var candidate = state.Current;
+            string healthKey = RimLLMFallbackPipeline.HealthKey(candidate);
+            long elapsedMs = (long)attempt.Duration.TotalMilliseconds;
+            // 名額包在嘗試裡面，基底類別的碼表從等名額就開始計；扣掉等待，
+            // 帳本與 MinLatency 排序看到的才是供應商本身的延遲而不是排隊擁擠度。
+            if (attempt.Client is RimLLMRequestQueueChatClient queued)
+            {
+                elapsedMs = Math.Max(0, elapsedMs - queued.QueueWaitMilliseconds);
+            }
+
+            if (attempt.Exception == null)
+            {
+                // Exception 為 null 不等於成功：呼叫端提早停止列舉串流時，Exception 與
+                // ResponseCompleted 都不會被設定。把那種情況記成成功，會讓一個正在熔斷
+                // 冷卻中的目標被 RecordSuccess 清掉連續失敗數而立刻復活。
+                if (attempt.ResponseCompleted)
+                {
+                    RecordAttemptSuccess(state, candidate, healthKey, elapsedMs);
+                }
+            }
+            else
+            {
+                RecordAttemptFailure(state, candidate, healthKey, elapsedMs, attempt.Exception, isTerminal);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (RimLLMLog.Enabled)
+            {
+                RimLLMLog.Warning($"[RimLLM] Failed to record routing outcome: {RimLLMLog.SanitizeForLog(ex.Message, 200)}");
+            }
+        }
+
+        return default;
+    }
+
+    private void RecordAttemptSuccess(RequestState state, RimLLMFallbackPipeline.ResolvedCandidate candidate, string healthKey, long elapsedMs)
+    {
+        _healthLedger.RecordSuccess(healthKey, elapsedMs);
+        _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+        {
+            Timestamp = state.StartTime,
+            ModId = _modId,
+            Provider = candidate.ProviderId,
+            Model = candidate.ModelName,
+            Success = true,
+            ErrorMessage = null,
+            LatencyMs = elapsedMs,
+            PromptTokens = state.LastUsage.Prompt,
+            CompletionTokens = state.LastUsage.Completion
+        });
+    }
+
+    private void RecordAttemptFailure(
+        RequestState state,
+        RimLLMFallbackPipeline.ResolvedCandidate candidate,
+        string healthKey,
+        long elapsedMs,
+        Exception exception,
+        bool isTerminal)
+    {
+        state.LastException = exception;
+        state.LastAttemptMs = elapsedMs;
+        state.SawRetryableFailureOnCurrent |= RimLLMFallbackPipeline.IsRetryableException(exception);
+
+        // 終結更新代表基底類別不會再選下一個候選（例如串流已吐出內容），
+        // 此時 SelectClientAsync 不會再被呼叫，結算只能在這裡做。
+        if (isTerminal)
+        {
+            SettleCandidate(state, healthKey);
+            // 呼叫端取消不是供應商的失敗，不計入成功率。
+            if (exception is not OperationCanceledException)
+            {
+                RecordCandidateFailure(state, candidate);
+            }
+        }
+    }
+
+    public override object? GetService(Type serviceType, object? serviceKey = null)
+    {
+        if (serviceType == typeof(ChatClientMetadata))
+        {
+            return new ChatClientMetadata("RimLLM", providerUri: null, defaultModelId: null);
+        }
+        // 讓上層無論包了幾層 DelegatingChatClient，都還能認出這是框架的堆疊。
+        if (serviceType == typeof(RimLLMFailoverChatClient))
+        {
+            return this;
+        }
+        return base.GetService(serviceType, serviceKey);
+    }
+}

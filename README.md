@@ -6,13 +6,13 @@
 
 <div align="center">
 
-# RimLLM Framework
+# RimLLM
 
-<img src="About/Preview.png" alt="RimLLM Framework Preview" width="640">
+<img src="About/Preview.png" alt="RimLLM Preview" width="640">
 
-**The LLM foundation for RimWorld AI mods.**
+**Model services for RimWorld AI mods.**
 
-A foundational framework providing a Large Language Model (LLM) calling interface and core infrastructure for RimWorld mods. A robust, convenient, efficient and ready-to-use SDK, so mod developers don't have to reinvent the wheel.
+Provides chat, embedding and decision model services to RimWorld mods through one calling interface. A robust, convenient, efficient and ready-to-use SDK, so mod developers don't have to reinvent the wheel.
 
 **RimWorld 1.7** &nbsp;·&nbsp; **Standard MEAI Types** &nbsp;·&nbsp; **.NET 10**
 
@@ -24,7 +24,7 @@ A foundational framework providing a Large Language Model (LLM) calling interfac
 
 ---
 
-Everything you get back from the framework is a **standard Microsoft.Extensions.AI type** — `IChatClient`, `ChatMessage`, `ChatResponse`, `IEmbeddingGenerator`. There is no bespoke client interface to learn.
+Everything you get back from RimLLM is a **standard Microsoft.Extensions.AI type** — `IChatClient`, `ChatMessage`, `ChatResponse`, `IEmbeddingGenerator`. There is no bespoke client interface to learn.
 
 ```csharp
 // The whole consumer API. The player has already configured the provider,
@@ -35,8 +35,8 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 ```
 
 > [!IMPORTANT]
-> This framework is a dependency, not a standalone feature. At run time the player must have the
-> **RimLLM Framework** mod active *and* have configured at least one provider with an API key —
+> RimLLM is a dependency, not a standalone feature. At run time the player must have the
+> **RimLLM** mod active *and* have configured at least one provider with an API key —
 > otherwise `RimLLMProvider.CreateChatClient` throws `InvalidOperationException` and calls fail with
 > `RimLLMException`. Supported game version: **RimWorld 1.7** (see `About/About.xml`).
 
@@ -46,7 +46,7 @@ Consumer mods must rebuild for **.NET 10 (`net10.0`)**. RimWorld 1.6 and .NET Fr
 
 * [Installation](#-installation) — reference the assemblies without shipping duplicates
 * [SDK Usage](#-sdk-usage) — chat, streaming, structured output, embeddings, error handling
-* [Features](#-features) — what the framework does for you ([full details](Documentation/FEATURES.md))
+* [Features](#-features) — what RimLLM does for you ([full details](Documentation/FEATURES.md))
 * [Architecture, security and testing](Documentation/ARCHITECTURE.md) — how it does it, why, and what each security mechanism protects against
 * [License](#-license)
 
@@ -54,7 +54,7 @@ Consumer mods must rebuild for **.NET 10 (`net10.0`)**. RimWorld 1.6 and .NET Fr
 
 ## 📦 Installation
 
-Your mod needs the Microsoft.Extensions.AI (MEAI) types at **compile time**, but must **not ship them at run time**. RimLLM Framework already deploys every MEAI DLL into its own `Assemblies/` folder, and RimWorld loads all mods into a single AppDomain — a second copy would create two distinct `IChatClient` types and every cast between them would fail.
+Your mod needs the Microsoft.Extensions.AI (MEAI) types at **compile time**, but must **not ship them at run time**. RimLLM already deploys every MEAI DLL into its own `Assemblies/` folder, and RimWorld loads all mods into a single AppDomain — a second copy would create two distinct `IChatClient` types and every cast between them would fail.
 
 The rule is the same for both options below: **reference, don't copy.**
 
@@ -69,31 +69,31 @@ The rule is the same for both options below: **reference, don't copy.**
 </ItemGroup>
 ```
 
-* [`Microsoft.Extensions.AI` 10.11.0](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0) and [`Microsoft.Extensions.AI.Abstractions` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.Abstractions/11.0.1) — this is all a consuming mod needs; `IChatClient` lives in Abstractions. Reference Abstractions 11.0.1 explicitly: `Microsoft.Extensions.AI` 10.11.0 alone brings in 10.11, which conflicts with the 11.0 copy the framework ships (MSB3277).
-* [`Microsoft.Extensions.AI.OpenAI` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI/11.0.1) — additionally shipped by the framework. You only need to reference it if you construct OpenAI SDK clients yourself; a mod that just calls `RimLLMProvider.CreateChatClient` does not.
+* [`Microsoft.Extensions.AI` 10.11.0](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0) and [`Microsoft.Extensions.AI.Abstractions` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.Abstractions/11.0.1) — this is all a consuming mod needs; `IChatClient` lives in Abstractions. Reference Abstractions 11.0.1 explicitly: `Microsoft.Extensions.AI` 10.11.0 alone brings in 10.11, which conflicts with the 11.0 copy RimLLM ships (MSB3277).
+* [`Microsoft.Extensions.AI.OpenAI` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI/11.0.1) — additionally shipped by RimLLM. You only need to reference it if you construct OpenAI SDK clients yourself; a mod that just calls `RimLLMProvider.CreateChatClient` does not.
 
 > [!IMPORTANT]
-> **Pin the version to exactly `10.11.0`.** Assembly identity must match what the framework loaded. Do not set `CopyLocalLockFileAssemblies` to `true` in a consuming mod — that is what causes the duplicate-DLL problem above.
+> **Pin the version to exactly `10.11.0`.** Assembly identity must match what RimLLM loaded. Do not set `CopyLocalLockFileAssemblies` to `true` in a consuming mod — that is what causes the duplicate-DLL problem above.
 >
-> **Upgrading from an earlier framework release:** MEAI's assembly version tracks `major.minor`, so `10.11.0` produces `10.11.0.0` while the `11.0.0` used by an earlier release produced `11.0.0.0`. A consuming mod compiled against any other MEAI release therefore has to change this reference and rebuild — it is not a source-level break, but the old binary no longer matches what the framework loads.
+> **Upgrading from an earlier RimLLM release:** MEAI's assembly version tracks `major.minor`, so `10.11.0` produces `10.11.0.0` while the `11.0.0` used by an earlier release produced `11.0.0.0`. A consuming mod compiled against any other MEAI release therefore has to change this reference and rebuild — it is not a source-level break, but the old binary no longer matches what RimLLM loads.
 >
-> **Why not MEAI 11:** RimWorld ships part of `Microsoft.Extensions.*` (DependencyInjection, Logging, Options, Configuration, Primitives) and `System.Diagnostics.DiagnosticSource` at assembly version `10.0.0.0`. MEAI 10.x only needs version `10.0.0.0` of these, so the framework does not ship them and uses the game's copies; MEAI 11 requires `11.0.0.0` and would force a second, conflicting copy.
+> **Why not MEAI 11:** RimWorld ships part of `Microsoft.Extensions.*` (DependencyInjection, Logging, Options, Configuration, Primitives) and `System.Diagnostics.DiagnosticSource` at assembly version `10.0.0.0`. MEAI 10.x only needs version `10.0.0.0` of these, so RimLLM does not ship them and uses the game's copies; MEAI 11 requires `11.0.0.0` and would force a second, conflicting copy.
 
-You still need a reference to the framework assembly itself, which is not on NuGet — see Option B for that part.
+You still need a reference to the RimLLM assembly itself, which is not on NuGet — see Option B for that part.
 
 ### Option B — Direct DLL reference
 
-Reference the DLLs straight out of the installed framework mod. `<Private>false</Private>` is what stops MSBuild copying them to your output.
+Reference the DLLs straight out of the installed RimLLM mod. `<Private>false</Private>` is what stops MSBuild copying them to your output.
 
 ```xml
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
-  <RimLLMDir>$(MSBuildProgramFiles32)\Steam\steamapps\common\RimWorld\Mods\RimLLM Framework\Assemblies</RimLLMDir>
+  <RimLLMDir>$(MSBuildProgramFiles32)\Steam\steamapps\common\RimWorld\Mods\RimLLM\Assemblies</RimLLMDir>
 </PropertyGroup>
 
 <ItemGroup>
-  <Reference Include="RimLLM Framework">
-    <HintPath>$(RimLLMDir)\RimLLM Framework.dll</HintPath>
+  <Reference Include="RimLLM">
+    <HintPath>$(RimLLMDir)\RimLLM.dll</HintPath>
     <Private>false</Private>
   </Reference>
   <Reference Include="Microsoft.Extensions.AI.Abstractions">
@@ -107,15 +107,15 @@ Adjust `RimLLMDir` if RimWorld is not installed under the default Steam path.
 
 ### Load order
 
-Declare the dependency in your mod's `About/About.xml` so the framework initialises first:
+Declare the dependency in your mod's `About/About.xml` so RimLLM initialises first:
 
 ```xml
 <loadAfter>
-  <li>GreenMushroom.RimLLMFramework</li>
+  <li>GreenMushroom.RimLLM</li>
 </loadAfter>
 ```
 
-The framework itself requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
+RimLLM itself requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
 (`brrainz.harmony`) for its third-party integration layer; it is declared in `About.xml` as a hard dependency.
 `0Harmony.dll` is **not** shipped in `Assemblies/` — the Harmony mod provides it at run time.
 
@@ -128,7 +128,7 @@ The framework itself requires [Harmony](https://steamcommunity.com/sharedfiles/f
 
 **If you already know [`Microsoft.Extensions.AI`](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0), you already know this API.**
 
-RimLLM Framework's entire job is to hand you a standard MEAI `IChatClient`. Everything after that one line is plain Microsoft.Extensions.AI, so this page documents only what is specific to this framework — for the MEAI calls themselves, read [Microsoft's own docs](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai).
+RimLLM's entire job is to hand you a standard MEAI `IChatClient`. Everything after that one line is plain Microsoft.Extensions.AI, so this page documents only what is specific to RimLLM — for the MEAI calls themselves, read [Microsoft's own docs](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai).
 
 ### Only one line differs
 
@@ -143,26 +143,26 @@ Where another provider package would have you construct a client from a model na
 
 ```csharp
 using Microsoft.Extensions.AI;
-using RimLLM_Framework;
+using RimLLM;
 
 IChatClient client = RimLLMProvider.CreateChatClient("myai.mod");
 
 Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 ```
 
-Message lists and `ChatOptions` behave exactly as MEAI documents them. The one framework-specific rule: leave `ModelId` unset — or set it to `"fallback"` (`RimLLMChatOptions.FallbackModelId`, case-insensitive) — and the player's configured fallback chain decides which provider and model actually runs. Externally the chain is just a model called `fallback`. Set it to a `"Provider:Model"` entry to pin one. A `"fallback:..."` entry with a suffix is an ordinary entry, resolved by the usual `"Provider:Model"` rules. A pinned model is always tried first, whatever the routing strategy and whether or not it is already on the chain; the rest of the chain only runs if it fails. `RimLLMProvider.GetFallbackChain()` returns a copy of the player's chain in its configured order, e.g. to offer a model picker.
+Message lists and `ChatOptions` behave exactly as MEAI documents them. The one RimLLM-specific rule: leave `ModelId` unset — or set it to `"fallback"` (`RimLLMChatOptions.FallbackModelId`, case-insensitive) — and the player's configured fallback chain decides which provider and model actually runs. Externally the chain is just a model called `fallback`. Set it to a `"Provider:Model"` entry to pin one. A `"fallback:..."` entry with a suffix is an ordinary entry, resolved by the usual `"Provider:Model"` rules. A pinned model is always tried first, whatever the routing strategy and whether or not it is already on the chain; the rest of the chain only runs if it fails. `RimLLMProvider.GetFallbackChain()` returns a copy of the player's chain in its configured order, e.g. to offer a model picker.
 
 `RimLLMProvider.GetContextWindow("Provider:Model")` returns the model's context window in tokens, e.g. to trim history at a percentage of it. A value the player typed on the Models tab wins; otherwise it is what was recorded the last time the player refreshed that provider's model list — the provider's own API first (OpenRouter, Groq, Gemini), then the [models.dev](https://models.dev) database for the rest. It returns `null` when the size is unknown or the argument is not an explicit `"Provider:Model"` — it does not guess which model the fallback chain will pick, so decide your own default for `null`.
 
-Two knobs get a framework default when you leave them unset: `MaxOutputTokens` becomes **1024** and `Temperature` **0.7**. Set `MaxOutputTokens` yourself for anything long — batch translations, multi-character dialogue, structured output with many fields — or the reply is cut off at 1024 tokens.
+Two knobs get RimLLM default when you leave them unset: `MaxOutputTokens` becomes **1024** and `Temperature` **0.7**. Set `MaxOutputTokens` yourself for anything long — batch translations, multi-character dialogue, structured output with many fields — or the reply is cut off at 1024 tokens.
 
 The `ChatResponse` you get back is the provider's own, handed over unchanged apart from `ModelId`, which is rewritten to `"Provider:Model"` so you can tell who actually answered after a failover. `ResponseId`, `CreatedAt`, `ConversationId`, `Usage`, `FinishReason`, `RawRepresentation` and `AdditionalProperties` are whatever the provider set — including `null`. A `null` `Usage` means the provider reported no token counts, not that the call was free.
 
 ### Chat streaming
 
-Streaming is MEAI's standard `GetStreamingResponseAsync` / `await foreach`. The framework adds one guarantee on top: if the whole fallback chain fails, a `RimLLMException` carrying the last candidate's `Error`, `RetryAfter` and `HttpStatusCode` (the original exception is its `InnerException`) is thrown from `await foreach`, so a failing stream never ends silently. Non-streaming calls follow the same contract.
+Streaming is MEAI's standard `GetStreamingResponseAsync` / `await foreach`. RimLLM adds one guarantee on top: if the whole fallback chain fails, a `RimLLMException` carrying the last candidate's `Error`, `RetryAfter` and `HttpStatusCode` (the original exception is its `InnerException`) is thrown from `await foreach`, so a failing stream never ends silently. Non-streaming calls follow the same contract.
 
-Updates are **not** marshalled onto the Unity main thread by the framework. The loop resumes wherever your own `await` resumes: start the `await foreach` on the main thread and Unity's `SynchronizationContext` brings every iteration back there; start it from `Task.Run` or after a `ConfigureAwait(false)` and the loop body runs on a thread-pool thread, so touch game or UI state only through `RimLLMDispatcher.EnqueueOnMainThread`.
+Updates are **not** marshalled onto the Unity main thread by RimLLM. The loop resumes wherever your own `await` resumes: start the `await foreach` on the main thread and Unity's `SynchronizationContext` brings every iteration back there; start it from `Task.Run` or after a `ConfigureAwait(false)` and the loop body runs on a thread-pool thread, so touch game or UI state only through `RimLLMDispatcher.EnqueueOnMainThread`.
 
 ### Structured output
 
@@ -188,7 +188,7 @@ PawnIncidentDecision decision = await client.GetResponseObjectAsync<PawnIncident
 
 ### Native Tool Calling (Function Calling)
 
-RimLLM Framework provides native support for Microsoft.Extensions.AI Tool Calling (`AIFunction`, `ChatOptions.Tools`, `FunctionCallContent`). Every built-in provider speaks the OpenAI protocol, so tool definitions and calls use one wire shape everywhere. `AIFunctionFactory.Create` uses the .NET 10 MEAI assets and the game-provided System.Text.Json; see [Architecture](Documentation/ARCHITECTURE.md).
+RimLLM provides native support for Microsoft.Extensions.AI Tool Calling (`AIFunction`, `ChatOptions.Tools`, `FunctionCallContent`). Every built-in provider speaks the OpenAI protocol, so tool definitions and calls use one wire shape everywhere. `AIFunctionFactory.Create` uses the .NET 10 MEAI assets and the game-provided System.Text.Json; see [Architecture](Documentation/ARCHITECTURE.md).
 
 #### 1. Auto-Invoking Mode with Unity Main-Thread Safety (Recommended)
 
@@ -229,11 +229,11 @@ Things that matter once a request turns into a multi-turn tool loop:
 * **Check up front whether tools will reach the model.** A provider without native function calling has the request's `Tools` removed before the call. `RimLLMProvider.GetEffectiveCapabilities()` returns the intersection of the capabilities of every candidate the current fallback chain could route to — if `SupportsFunctionCalling` is `true` there, no candidate can drop your tools. Pass the same `"Provider:Model"` string you would put in `ChatOptions.ModelId` to narrow it.
 * **When tools were dropped anyway, the response says so.** `response.WereToolsStripped()` (and the same method on every `ChatResponseUpdate` of a stream) is `true` when the answering provider never saw the tool definitions. Treat that differently from a model that chose not to call a tool.
 * **Fallback can change providers between iterations.** Each iteration is its own request, so iteration 3 may be answered by a different provider than iteration 1, carrying the earlier provider's `tool_call_id`s in the history. Every built-in provider speaks the OpenAI protocol, so this round-trips; check `response.ModelId` (`"Provider:Model"`) if your logic depends on which model is answering.
-* **The framework keeps no conversation state.** History, context-window trimming and token budgeting are the caller's job; the framework only maps an overflow to `LLMError.ContextWindowExceeded`.
+* **RimLLM keeps no conversation state.** History, context-window trimming and token budgeting are the caller's job; RimLLM only maps an overflow to `LLMError.ContextWindowExceeded`.
 
 ### Embeddings
 
-Same shape — one framework call, then standard MEAI:
+Same shape — one RimLLM call, then standard MEAI:
 
 ```csharp
 IEmbeddingGenerator<string, Embedding<float>> generator =
@@ -248,7 +248,7 @@ The inputs of one `GenerateAsync` call go out as a single batch request (split i
 
 ### Decision models
 
-When you need a typed answer instead of prose, the framework exposes a decision service backed by TypeSafe's System One protocol. A plan is built once and reused:
+When you need a typed answer instead of prose, RimLLM exposes a decision service backed by TypeSafe's System One protocol. A plan is built once and reused:
 
 ```csharp
 var plan = new QuestionSet();
@@ -259,11 +259,11 @@ QuestionSetResult result = await decisions.EvaluateAsync(speakerText, plan);
 double hostileProbability = result.Get(hostile).Probability;
 ```
 
-The decision provider defaults to **Disabled**. The settings page lists TypeSafe (Jev), Clef, Liquid d1, Solar Decide, Kev, Tev1, Laya, Span, Microsoft Decision-1, OpenAI Decisions and Google Gemini Decision. Model, endpoint and key are stored per provider, every key uses the same AES encryption as chat keys, the page can fetch the provider's model list, and the connection test sends a real one-question decision. Endpoints are origins: the client appends `/v1/systemone`, so any System One-compatible gateway works (Gemini's `/v1beta/decisions` is translated by the framework). Decision calls share the caller record, anti-abuse throttle and daily token budget with chat and embeddings, and their failures follow the same error contract as everything else on this page: `RimLLMException` with an `LLMError` code (a 401 surfaces as `InvalidKey`, 429 as `RateLimit`, 5xx as `ProviderOffline`, SDK timeouts as `Timeout`, connection failures as `NetworkError`), while caller cancellation stays `OperationCanceledException`. A disabled provider, or a missing key on an `https://` endpoint, is refused with an `RimLLMException` before anything is sent. The service has no built-in policy or routing — the caller owns the plan and decides what a probability means.
+The decision provider defaults to **Disabled**. The settings page lists TypeSafe (Jev), Clef, Liquid d1, Solar Decide, Kev, Tev1, Laya, Span, Microsoft Decision-1, OpenAI Decisions and Google Gemini Decision. Model, endpoint and key are stored per provider, every key uses the same AES encryption as chat keys, the page can fetch the provider's model list, and the connection test sends a real one-question decision. Endpoints are origins: the client appends `/v1/systemone`, so any System One-compatible gateway works (Gemini's `/v1beta/decisions` is translated by RimLLM). Decision calls share the caller record, anti-abuse throttle and daily token budget with chat and embeddings, and their failures follow the same error contract as everything else on this page: `RimLLMException` with an `LLMError` code (a 401 surfaces as `InvalidKey`, 429 as `RateLimit`, 5xx as `ProviderOffline`, SDK timeouts as `Timeout`, connection failures as `NetworkError`), while caller cancellation stays `OperationCanceledException`. A disabled provider, or a missing key on an `https://` endpoint, is refused with an `RimLLMException` before anything is sent. The service has no built-in policy or routing — the caller owns the plan and decides what a probability means.
 
 #### Picking a decision provider from your own mod
 
-A mod does not have to use the provider the player enabled. It can ask the framework what is configured, and then run decisions against a provider of its own choosing — reusing the key the framework already stores (encrypted) for that provider, so the player never has to enter it twice.
+A mod does not have to use the provider the player enabled. It can ask RimLLM what is configured, and then run decisions against a provider of its own choosing — reusing the key RimLLM already stores (encrypted) for that provider, so the player never has to enter it twice.
 
 ```csharp
 // 1) Has the player set up a decision model at all?
@@ -290,7 +290,7 @@ The settings page lists three local entries — *Ollama* (`http://localhost:1143
 
 Two things are worth knowing about local endpoints:
 
-* **No API key is needed.** Local servers usually do not check credentials, so the key field may be left blank; the framework sends a placeholder instead. An `https://` endpoint still requires a real key, and a call without one is refused with `InvalidKey` before anything is sent.
+* **No API key is needed.** Local servers usually do not check credentials, so the key field may be left blank; RimLLM sends a placeholder instead. An `https://` endpoint still requires a real key, and a call without one is refused with `InvalidKey` before anything is sent.
 * **Plain HTTP works as-is.** The decision SDK accepts an `http://` endpoint directly, so your local server sees ordinary plain HTTP — no proxy or certificate is needed.
 
 Plain HTTP means the request (and the game text in it) is not encrypted on its way to the server. Use it for a server you run yourself; for anything that crosses a network you do not control, keep `https://`.
@@ -320,7 +320,7 @@ catch (RimLLMException ex)
 
 ### The one optional type: `RimLLMChatOptions`
 
-`ChatOptions` covers the standard knobs. `RimLLMChatOptions` is pure convenience: every one of its properties reads and writes `ChatOptions.AdditionalProperties` under a `rimllm_*` key, and the framework only ever reads that dictionary. Setting those keys on a plain `ChatOptions` works identically, so you never have to reference this type — and because it holds no fields of its own, a middleware that clones your options into a plain `ChatOptions` cannot silently drop your settings.
+`ChatOptions` covers the standard knobs. `RimLLMChatOptions` is pure convenience: every one of its properties reads and writes `ChatOptions.AdditionalProperties` under a `rimllm_*` key, and RimLLM only ever reads that dictionary. Setting those keys on a plain `ChatOptions` works identically, so you never have to reference this type — and because it holds no fields of its own, a middleware that clones your options into a plain `ChatOptions` cannot silently drop your settings.
 
 ```csharp
 var options = new RimLLMChatOptions
@@ -339,9 +339,9 @@ The reusable prefix is merged into the system message, so providers with server-
 
 ### What you don't have to write
 
-This is the point of the framework. All of the following already happens behind that one `IChatClient`:
+This is the point of RimLLM. All of the following already happens behind that one `IChatClient`:
 
-| You skip | Because the framework does it |
+| You skip | Because RimLLM does it |
 | --- | --- |
 | API key storage and UI | AES-256 encrypted settings with an OS-protected per-user key, shared across every mod |
 | Picking a provider or model | Player-configured fallback chain, `Provider:Model` entries |
@@ -358,16 +358,16 @@ This is the point of the framework. All of the following already happens behind 
 
 ### API surface at a glance
 
-`using RimLLM_Framework;` brings in 13 public types. Most mods only ever touch the first row:
+`using RimLLM;` brings in 13 public types. Most mods only ever touch the first row:
 
 | Tier | Types | Needed when |
 | --- | --- | --- |
 | **Calling a model** | `RimLLMProvider`, `RimLLMChatOptions`, `RimLLMException`, `LLMError`, `RimLLMClientExtensions` (`GetResponseObjectAsync<T>`, `WereToolsStripped`), `RimWorldFunctionInvoker` | Always — this is the whole consumer API |
-| **Deciding** | `RimLLMDecisionClient`, `DecisionAvailability` | Only if you run typed decisions (yes/no, choice, score) through the framework |
+| **Deciding** | `RimLLMDecisionClient`, `DecisionAvailability` | Only if you run typed decisions (yes/no, choice, score) through RimLLM |
 | **Supplying a provider** | `ILLMProvider`, `LLMProviderCapabilities`, `IRimLLMSettings` | Only if you register your own LLM backend via `RimLLMProvider.RegisterProvider` (`ILLMProvider` produces standard `Microsoft.Extensions.AI.IChatClient`) |
 | **Diagnostics** | `TestResult`, `ProviderIds`, `LLMErrorMapper` | Connection tests, built-in provider id constants, HTTP-status mapping |
 
-`ILLMProvider` lives in `RimLLM_Framework.Providers`; the other 13 are in `RimLLM_Framework` itself.
+`ILLMProvider` lives in `RimLLM.Providers`; the other 13 are in `RimLLM` itself.
 
 Everything else — `IChatClient`, `ChatMessage`, `ChatResponse`, `ChatResponseUpdate`, `IEmbeddingGenerator` — is `Microsoft.Extensions.AI`. The concrete client classes are `internal`, so there is deliberately no RimLLM client type to program against.
 
@@ -398,7 +398,7 @@ Each item's detailed behavior, and the reasons behind it: **[Documentation/FEATU
 
 ## 🛠️ Architecture, security and testing
 
-How the framework does all this, what each security mechanism actually protects against, and how to run the test suite: **[Documentation/ARCHITECTURE.md](Documentation/ARCHITECTURE.md)**.
+How RimLLM does all this, what each security mechanism actually protects against, and how to run the test suite: **[Documentation/ARCHITECTURE.md](Documentation/ARCHITECTURE.md)**.
 
 ---
 

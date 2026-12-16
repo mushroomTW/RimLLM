@@ -1,0 +1,469 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.AI;
+using NUnit.Framework;
+using NUnit.Framework.Legacy;
+using RimLLM.Manager;
+using RimLLM.Manager.Services;
+using TypeSafeAI;
+
+namespace RimLLM.Tests;
+
+/// <summary>
+/// 第三方 Mod 選用決策供應商的新公開 API 測試：
+/// <see cref="RimLLMProvider.GetDecisionAvailability"/>、
+/// <c>EvaluateWithProviderAsync</c> 與 <c>FetchModelsAsync</c>。
+///
+/// 網路層以內部接縫（<see cref="RimLLMDecisionService.MessageHandlerFactory"/>）換成假的 message handler，
+/// 因此測得到「端點與金鑰來自哪一家供應商」與「用量記到誰帳上」，又不必真的連網。
+/// </summary>
+[TestFixture]
+[NonParallelizable]
+public class DecisionProviderSelectionTests
+{
+    private const string TestModId = "rimllm.tests.decision";
+    private const string OtherModId = "rimllm.tests.decision.other";
+
+    /// <summary>假的供應商端點；SDK 只要求它是絕對 URI，不會真的送出請求。</summary>
+    private const string FakeEndpoint = "https://decision.example.test";
+
+    private DecisionTestDoubles.FakeJevHandler _handler;
+    private Func<HttpMessageHandler> _originalMessageHandlerFactory;
+    private static readonly string[] expected = ["jev-latest", "jev-1.13"];
+
+    [SetUp]
+    public void SetUp()
+    {
+        _handler = new DecisionTestDoubles.FakeJevHandler();
+        _originalMessageHandlerFactory = RimLLMDecisionService.MessageHandlerFactory;
+        RimLLMDecisionService.MessageHandlerFactory = () => _handler;
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        RimLLMDecisionService.MessageHandlerFactory = _originalMessageHandlerFactory;
+        _handler = null;
+    }
+
+    // ---------- GetDecisionAvailability ----------
+
+    [Test]
+    public void GetDecisionAvailability_WhenProviderDisabled_ReportsDisabledWithoutThrowing()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Disabled;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Disabled] = "test-model";
+
+        DecisionAvailability availability = AvailabilityFor(settings);
+
+        ClassicAssert.IsFalse(availability.Enabled);
+        ClassicAssert.AreEqual(RimLLMDecisionProviderCatalog.Disabled, availability.ProviderId);
+        ClassicAssert.IsEmpty(availability.Model);
+        ClassicAssert.IsEmpty(availability.Endpoint);
+        ClassicAssert.IsFalse(availability.HasKey);
+    }
+
+    [Test]
+    public void GetDecisionAvailability_WhenProviderEnabledWithKey_ReportsModelAndOrigin()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "jev-1.13";
+        // 玩家貼整條 /v1/systemone 位址：回報的端點必須已經縮成 origin。
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = "https://api.typesafe.ai/v1/systemone";
+
+        DecisionAvailability availability = AvailabilityFor(settings);
+
+        ClassicAssert.IsTrue(availability.Enabled);
+        ClassicAssert.AreEqual(RimLLMDecisionProviderCatalog.TypeSafe, availability.ProviderId);
+        ClassicAssert.IsTrue(availability.HasKey);
+        ClassicAssert.AreEqual("jev-1.13", availability.Model);
+        ClassicAssert.AreEqual("https://api.typesafe.ai", availability.Endpoint);
+    }
+
+    [Test]
+    public void GetDecisionAvailability_WhenProviderEnabledWithoutKey_ReportsEnabledButNoKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+
+        DecisionAvailability availability = AvailabilityFor(settings);
+
+        ClassicAssert.IsTrue(availability.Enabled);
+        ClassicAssert.AreEqual(RimLLMDecisionProviderCatalog.TypeSafe, availability.ProviderId);
+        ClassicAssert.IsFalse(availability.HasKey);
+        // 沒有預設模型：玩家沒選時回報空字串，不替玩家挑模型。
+        ClassicAssert.AreEqual("", availability.Model);
+    }
+
+    [Test]
+    public void GetDecisionAvailability_NeverExposesTheApiKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "super-secret-key";
+
+        DecisionAvailability availability = AvailabilityFor(settings);
+
+        string dumped = string.Join("|", availability.ProviderId, availability.Model, availability.Endpoint);
+        StringAssert.DoesNotContain("super-secret-key", dumped);
+    }
+
+    // ---------- EvaluateWithProviderAsync ----------
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_UsesTheChosenProvider_AndChargesThatProvider()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        // 啟用的是 TypeSafe（沒有金鑰），要使用的是未啟用但自己存了金鑰的 Liquid。
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Liquid] = "liquid/d1";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        (QuestionSet plan, NoulHandle handle) = DecisionTestDoubles.OneQuestion();
+        QuestionSetResult result = await client.EvaluateWithProviderAsync("state", plan, RimLLMDecisionProviderCatalog.Liquid);
+
+        ClassicAssert.AreEqual(0.75, result.Get(handle).Probability, 1e-9);
+        ClassicAssert.AreEqual(1, _handler.RequestUris.Count);
+        ClassicAssert.AreEqual("/v1/systemone", _handler.RequestUris[0].AbsolutePath);
+        ClassicAssert.AreEqual("https://decision.example.test", _handler.RequestUris[0].GetLeftPart(UriPartial.Authority));
+        // 送出的金鑰必須是 Liquid 自己的，不是啟用中供應商的。
+        ClassicAssert.AreEqual("Bearer liquid-key", _handler.AuthorizationHeaders[0]);
+
+        // 用量歸屬到實際使用的供應商，不是啟用中的那一個。
+        ClassicAssert.IsTrue(manager.UsageTracker.ProviderStatistics.ContainsKey(RimLLMDecisionProviderCatalog.Liquid));
+        ClassicAssert.AreEqual(
+            11L,
+            manager.UsageTracker.ProviderStatistics[RimLLMDecisionProviderCatalog.Liquid].TotalPromptTokens);
+        ClassicAssert.IsFalse(
+            manager.UsageTracker.ProviderStatistics.ContainsKey(RimLLMDecisionProviderCatalog.TypeSafe));
+        ClassicAssert.AreEqual(11L, settings.TotalPromptTokens);
+        ClassicAssert.AreEqual(7L, settings.TotalCompletionTokens);
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WithoutKey_FailsBeforeAnyNetworkCall()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Liquid));
+
+        ClassicAssert.AreEqual(LLMError.InvalidKey, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris, "缺金鑰時不得送出任何網路請求");
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WithoutAChosenModel_FailsBeforeAnyNetworkCall()
+    {
+        // 沒有預設模型：玩家沒選模型就拒絕送出，不替玩家挑一個。
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Liquid;
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Liquid));
+
+        ClassicAssert.IsEmpty(_handler.RequestUris, "沒選模型時不得送出任何網路請求");
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WithUnknownProvider_FailsWithUnknownError()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), "NotAProvider"));
+
+        ClassicAssert.AreEqual(LLMError.Unknown, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris, "供應商不存在時不得送出任何網路請求");
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WithDisabledProvider_FailsWithUnknownError()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Disabled;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Disabled] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Disabled));
+
+        ClassicAssert.AreEqual(LLMError.Unknown, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris);
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WhenPlayerDisabledDecisions_DoesNotSpendStoredKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Disabled;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Disabled] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.TypeSafe));
+
+        ClassicAssert.AreEqual(LLMError.Unknown, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris, "玩家全域停用時，指定供應商也不得送出請求");
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_LeavesPlayerSettingsUntouched()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Liquid] = "liquid/d1";
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await client.EvaluateWithProviderAsync(
+            "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.Liquid);
+
+        ClassicAssert.AreEqual(RimLLMDecisionProviderCatalog.TypeSafe, settings.DecisionProvider);
+        ClassicAssert.AreEqual("type-safe-key", settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe]);
+        ClassicAssert.AreEqual("liquid-key", settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid]);
+        ClassicAssert.AreEqual(FakeEndpoint, settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid]);
+        ClassicAssert.AreEqual("liquid/d1", settings.DecisionModels[RimLLMDecisionProviderCatalog.Liquid]);
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_WithEmptyProviderId_BehavesLikeEvaluateAsync()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = FakeEndpoint;
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, OtherModId);
+
+        (QuestionSet plan, NoulHandle handle) = DecisionTestDoubles.OneQuestion();
+        QuestionSetResult result = await client.EvaluateWithProviderAsync("state", plan, "");
+
+        ClassicAssert.AreEqual(0.75, result.Get(handle).Probability, 1e-9);
+        ClassicAssert.AreEqual("Bearer type-safe-key", _handler.AuthorizationHeaders[0]);
+        ClassicAssert.IsTrue(
+            manager.UsageTracker.ProviderStatistics.ContainsKey(RimLLMDecisionProviderCatalog.TypeSafe));
+    }
+
+    [Test]
+    public async Task EvaluateAsync_StillUsesTheActiveProvider()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = FakeEndpoint;
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        await client.EvaluateAsync("state", DecisionTestDoubles.OneQuestionPlan());
+
+        ClassicAssert.AreEqual("Bearer type-safe-key", _handler.AuthorizationHeaders[0]);
+        ClassicAssert.IsTrue(
+            manager.UsageTracker.ProviderStatistics.ContainsKey(RimLLMDecisionProviderCatalog.TypeSafe));
+        ClassicAssert.IsFalse(
+            manager.UsageTracker.ProviderStatistics.ContainsKey(RimLLMDecisionProviderCatalog.Liquid));
+    }
+
+    // ---------- FetchModelsAsync ----------
+
+    [Test]
+    public async Task FetchModelsAsync_UsesThatProvidersEndpointAndKey()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        IReadOnlyList<string> models = await client.FetchModelsAsync(RimLLMDecisionProviderCatalog.Liquid);
+
+        ClassicAssert.AreEqual(1, _handler.RequestUris.Count);
+        ClassicAssert.AreEqual("/v1/models", _handler.RequestUris[0].AbsolutePath);
+        ClassicAssert.AreEqual("https://decision.example.test", _handler.RequestUris[0].GetLeftPart(UriPartial.Authority));
+        ClassicAssert.AreEqual("Bearer liquid-key", _handler.AuthorizationHeaders[0]);
+        ClassicAssert.AreEqual(expected, models);
+    }
+
+    [Test]
+    public async Task FetchModelsAsync_DoesNotRecordUsage_AndIgnoresTheDailyBudget()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = FakeEndpoint;
+        // 每日 token 預算早已超限：模型清單查詢不該被它擋下。
+        settings.DailyTokenBudgetLimit = 1;
+        settings.DailyAccumulatedTokens = 1000;
+        settings.DailyBudgetResetDate = DateTime.Today.ToString("yyyy-MM-dd");
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        IReadOnlyList<string> models = await client.FetchModelsAsync(RimLLMDecisionProviderCatalog.Liquid);
+
+        ClassicAssert.AreEqual(2, models.Count);
+        ClassicAssert.AreEqual(0L, settings.TotalPromptTokens);
+        ClassicAssert.AreEqual(0L, settings.TotalCompletionTokens);
+        ClassicAssert.IsEmpty(manager.UsageTracker.ProviderStatistics);
+    }
+
+    [Test]
+    public async Task EvaluateWithProviderAsync_IsBlockedByTheDailyBudget()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = FakeEndpoint;
+        settings.DailyTokenBudgetLimit = 1;
+        settings.DailyAccumulatedTokens = 1000;
+        settings.DailyBudgetResetDate = DateTime.Today.ToString("yyyy-MM-dd");
+
+        RimLLMManager manager = new(settings);
+        RimLLMDecisionClient client = new(manager, TestModId);
+
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await client.EvaluateWithProviderAsync(
+                "state", DecisionTestDoubles.OneQuestionPlan(), RimLLMDecisionProviderCatalog.TypeSafe));
+
+        ClassicAssert.AreEqual(LLMError.QuotaExceeded, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris, "預算超限時不得送出任何網路請求");
+    }
+
+    // ---------- 既有行為的回歸測試 ----------
+
+    [Test]
+    public async Task ServiceFetchModelsAsync_StillUsesTheActiveProvider()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "test-model";
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = FakeEndpoint;
+
+        var service = new RimLLMDecisionService(settings);
+        IReadOnlyList<ModelInfo> models = await service.FetchModelsAsync();
+
+        ClassicAssert.AreEqual(2, models.Count);
+        ClassicAssert.AreEqual("jev-latest", models[0].Name);
+        ClassicAssert.AreEqual("/v1/models", _handler.RequestUris[0].AbsolutePath);
+        ClassicAssert.AreEqual("Bearer type-safe-key", _handler.AuthorizationHeaders[0]);
+    }
+
+    [Test]
+    public async Task ServiceFetchModelsAsync_WithExplicitEndpoint_StillWorksForTheSettingsPage()
+    {
+        // 設定頁在尚未啟用供應商時，用明確的端點／模型／金鑰預覽模型清單。
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Disabled;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Disabled] = "test-model";
+
+        var service = new RimLLMDecisionService(settings);
+        IReadOnlyList<ModelInfo> models = await service.FetchModelsAsync(FakeEndpoint, "jev-latest", "preview-key");
+
+        ClassicAssert.AreEqual(2, models.Count);
+        ClassicAssert.AreEqual("/v1/models", _handler.RequestUris[0].AbsolutePath);
+        ClassicAssert.AreEqual("Bearer preview-key", _handler.AuthorizationHeaders[0]);
+    }
+
+    [Test]
+    public async Task ServiceFetchModelsAsync_WithoutKey_StillRefusesBeforeAnyNetworkCall()
+    {
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.Disabled;
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Disabled] = "test-model";
+
+        var service = new RimLLMDecisionService(settings);
+        RimLLMException ex = await ClassicAssert.ThrowsAsync<RimLLMException>(async () =>
+            await service.FetchModelsAsync(FakeEndpoint, "jev-latest", ""));
+
+        ClassicAssert.AreEqual(LLMError.InvalidKey, ex.Error);
+        ClassicAssert.IsEmpty(_handler.RequestUris);
+    }
+
+    [Test]
+    public void SettingsPagePreviewArguments_ComeFromTheSelectedProvider()
+    {
+        // 設定頁的「抓取模型清單」與「連線測試」都靠這組參數；
+        // 參數必須來自被選中的供應商，而不是啟用中的那一家的。
+        MockSettings settings = DecisionTestDoubles.NewSettings();
+        settings.DecisionProvider = RimLLMDecisionProviderCatalog.TypeSafe;
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "type-safe-key";
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "jev-1.13";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.TypeSafe] = FakeEndpoint;
+        settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.Liquid] = "liquid-key";
+        settings.DecisionModels[RimLLMDecisionProviderCatalog.Liquid] = "liquid/d1";
+        settings.DecisionEndpoints[RimLLMDecisionProviderCatalog.Liquid] = "https://liquid.example.test";
+
+        var service = new RimLLMDecisionService(settings);
+
+        DecisionPreviewArguments preview = service.GetPreviewArguments(RimLLMDecisionProviderCatalog.Liquid);
+
+        ClassicAssert.AreEqual("https://liquid.example.test", preview.Endpoint);
+        ClassicAssert.AreEqual("liquid/d1", preview.Model);
+        ClassicAssert.AreEqual("liquid-key", preview.ApiKey);
+    }
+
+    // ---------- 測試輔助 ----------
+
+    private static DecisionAvailability AvailabilityFor(MockSettings settings)
+    {
+        return DecisionTestDoubles.WithManager(settings, RimLLMProvider.GetDecisionAvailability);
+    }
+}

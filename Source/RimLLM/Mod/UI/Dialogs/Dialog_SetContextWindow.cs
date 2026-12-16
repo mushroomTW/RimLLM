@@ -1,0 +1,60 @@
+using System;
+using UnityEngine;
+using Verse;
+
+namespace RimLLM.Mod;
+
+/// <summary>
+/// 手動填寫模型上下文上限（token 數）的小視窗。填 0 代表清除手動值、改用 API 回報的值。
+/// 類別名稱保留 RimLLM 品牌名，不重新命名為 RimLlm，以避免破壞品牌識別與下游 Mod 相容性。
+/// </summary>
+internal class Dialog_SetContextWindow : Window
+{
+    private const int MaxTokens = 100000000;
+
+    private readonly string _entry;
+    private readonly Action<int> _onConfirmed;
+    private int _tokens;
+    private string _buffer = string.Empty;
+
+    public override Vector2 InitialSize => new(420f, 200f);
+
+    public Dialog_SetContextWindow(string entry, int currentTokens, Action<int> onConfirmed)
+    {
+        _entry = entry;
+        _tokens = currentTokens;
+        _onConfirmed = onConfirmed;
+        doCloseX = true;
+        // 點到視窗外就關閉會讓已輸入的值無聲遺失。
+        closeOnClickedOutside = false;
+        absorbInputAroundWindow = true;
+    }
+
+    public override void DoWindowContents(Rect inRect)
+    {
+        Widgets.Label(new Rect(0f, 0f, inRect.width, 30f), RimLLMUIStyle.TranslateVerbatim("RimLLM_ContextWindowDialogTitle", _entry));
+        Widgets.Label(new Rect(0f, 32f, inRect.width, 50f), "RimLLM_ContextWindowDialogHint".Translate());
+
+        Widgets.TextFieldNumeric(new Rect(0f, 88f, inRect.width, 30f), ref _tokens, ref _buffer, 0f, MaxTokens);
+
+        if (Widgets.ButtonText(new Rect(inRect.width - 120f, inRect.height - 32f, 120f, 32f), "OK".Translate()))
+        {
+            Confirm();
+        }
+    }
+
+    /// <summary>
+    /// Enter 視同按下確定。基底在 closeOnAccept 為 true 時只會關閉視窗而不儲存。
+    /// </summary>
+    public override void OnAcceptKeyPressed()
+    {
+        Event.current.Use();
+        Confirm();
+    }
+
+    private void Confirm()
+    {
+        _onConfirmed?.Invoke(_tokens);
+        Close();
+    }
+}

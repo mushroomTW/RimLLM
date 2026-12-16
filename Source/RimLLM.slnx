@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RimLLM/RimLLM.csproj" />
+  <Project Path="RimLLM.Tests/RimLLM.Tests.csproj" />
+</Solution>

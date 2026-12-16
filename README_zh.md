@@ -6,13 +6,13 @@
 
 <div align="center">
 
-# RimLLM Framework
+# RimLLM
 
-<img src="About/Preview.png" alt="RimLLM Framework 預覽" width="640">
+<img src="About/Preview.png" alt="RimLLM 預覽" width="640">
 
-**RimWorld AI 模組的 LLM 底層框架。**
+**RimWorld AI 模組的模型服務。**
 
-專為 RimWorld 模組提供大型語言模型（LLM）呼叫介面與核心基礎建設的底層框架，穩健、便捷、高效且開箱即用，免去重造輪子的繁瑣負擔。
+透過統一的呼叫介面，為 RimWorld 模組提供對話、嵌入與決策模型服務，穩健、便捷、高效且開箱即用，免去重造輪子的繁瑣負擔。
 
 **RimWorld 1.7** &nbsp;·&nbsp; **標準 MEAI 型別** &nbsp;·&nbsp; **.NET 10**
 
@@ -24,7 +24,7 @@
 
 ---
 
-框架回傳的一切都是**標準的 Microsoft.Extensions.AI 型別** —— `IChatClient`、`ChatMessage`、`ChatResponse`、`IEmbeddingGenerator`，無需學習任何自訂用戶端介面。
+RimLLM 回傳的一切都是**標準的 Microsoft.Extensions.AI 型別** —— `IChatClient`、`ChatMessage`、`ChatResponse`、`IEmbeddingGenerator`，無需學習任何自訂用戶端介面。
 
 ```csharp
 // 呼叫端 API 的全貌。供應商、模型、API 金鑰與 Fallback 鏈
@@ -35,7 +35,7 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 ```
 
 > [!IMPORTANT]
-> 本框架是相依項，不是獨立功能。執行期玩家必須同時啟用 **RimLLM Framework** 這個 Mod，
+> RimLLM 是相依項，不是獨立功能。執行期玩家必須同時啟用 **RimLLM** 這個 Mod，
 > 並且已經設定好至少一個帶 API 金鑰的供應商；否則 `RimLLMProvider.CreateChatClient` 會擲出
 > `InvalidOperationException`，呼叫也會以 `RimLLMException` 失敗。
 > 支援的遊戲版本：**RimWorld 1.7**（見 `About/About.xml`）。
@@ -46,7 +46,7 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 
 * [安裝](#-安裝) —— 只參考組件，不重複出貨
 * [SDK 使用方式](#-sdk-使用方式) —— 對話、串流、結構化輸出、Embedding、錯誤處理
-* [功能特色](#-功能特色) —— 框架替你做掉了什麼（[詳細說明](Documentation/FEATURES_zh.md)）
+* [功能特色](#-功能特色) —— RimLLM 替你做掉了什麼（[詳細說明](Documentation/FEATURES_zh.md)）
 * [架構、安全性與測試](Documentation/ARCHITECTURE_zh.md) —— 怎麼做到的、為什麼這樣做、每個安全機制防得住什麼
 * [授權條款](#-授權條款)
 
@@ -54,7 +54,7 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 
 ## 📦 安裝
 
-你的 Mod 需要在**編譯期**取得 Microsoft.Extensions.AI（MEAI）型別，但**執行期不可以自己帶一份**。RimLLM Framework 已經把所有 MEAI DLL 部署在自己的 `Assemblies/` 資料夾裡，而 RimWorld 會把所有 Mod 載入同一個 AppDomain —— 多一份複本就會產生兩個彼此不相容的 `IChatClient` 型別，任何轉型都會失敗。
+你的 Mod 需要在**編譯期**取得 Microsoft.Extensions.AI（MEAI）型別，但**執行期不可以自己帶一份**。RimLLM 已經把所有 MEAI DLL 部署在自己的 `Assemblies/` 資料夾裡，而 RimWorld 會把所有 Mod 載入同一個 AppDomain —— 多一份複本就會產生兩個彼此不相容的 `IChatClient` 型別，任何轉型都會失敗。
 
 下面兩種做法的原則相同：**只參考，不複製。**
 
@@ -68,31 +68,31 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 </ItemGroup>
 ```
 
-* [`Microsoft.Extensions.AI` 10.11.0](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0) 與 [`Microsoft.Extensions.AI.Abstractions` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.Abstractions/11.0.1) —— 使用端 Mod 只需要這兩個，`IChatClient` 在 Abstractions 裡。Abstractions 11.0.1 要明確參考：只參考 `Microsoft.Extensions.AI` 10.11.0 會帶進 10.11，與框架出貨的 11.0 衝突（MSB3277）。
-* [`Microsoft.Extensions.AI.OpenAI` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI/11.0.1) —— 框架另外會一併發佈這一顆。只有在你要自己建構 OpenAI SDK 用戶端時才需要參考；單純呼叫 `RimLLMProvider.CreateChatClient` 的 Mod 不需要。
+* [`Microsoft.Extensions.AI` 10.11.0](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0) 與 [`Microsoft.Extensions.AI.Abstractions` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.Abstractions/11.0.1) —— 使用端 Mod 只需要這兩個，`IChatClient` 在 Abstractions 裡。Abstractions 11.0.1 要明確參考：只參考 `Microsoft.Extensions.AI` 10.11.0 會帶進 10.11，與 RimLLM 出貨的 11.0 衝突（MSB3277）。
+* [`Microsoft.Extensions.AI.OpenAI` 11.0.1](https://www.nuget.org/packages/Microsoft.Extensions.AI.OpenAI/11.0.1) —— RimLLM 另外會一併發佈這一顆。只有在你要自己建構 OpenAI SDK 用戶端時才需要參考；單純呼叫 `RimLLMProvider.CreateChatClient` 的 Mod 不需要。
 
 > [!IMPORTANT]
-> **版本必須釘死在 `10.11.0`。** 組件識別必須與框架載入的那一份完全一致。使用端 Mod 也不要把 `CopyLocalLockFileAssemblies` 設成 `true` —— 那正是造成上述 DLL 重複問題的原因。
+> **版本必須釘死在 `10.11.0`。** 組件識別必須與 RimLLM 載入的那一份完全一致。使用端 Mod 也不要把 `CopyLocalLockFileAssemblies` 設成 `true` —— 那正是造成上述 DLL 重複問題的原因。
 >
-> **從舊版框架升上來要注意：**MEAI 的組件版本是跟著 `major.minor` 走的，`10.11.0` 產生的是 `10.11.0.0`，先前版本使用的 `11.0.0` 產生的是 `11.0.0.0`。因此對著其他版本 MEAI 編譯的使用端 Mod 必須把這行的版本改掉並重新編譯 —— 這不是原始碼層的破壞性變更，但舊的二進位已經對不上框架載入的那一份。
+> **從舊版 RimLLM 升上來要注意：**MEAI 的組件版本是跟著 `major.minor` 走的，`10.11.0` 產生的是 `10.11.0.0`，先前版本使用的 `11.0.0` 產生的是 `11.0.0.0`。因此對著其他版本 MEAI 編譯的使用端 Mod 必須把這行的版本改掉並重新編譯 —— 這不是原始碼層的破壞性變更，但舊的二進位已經對不上 RimLLM 載入的那一份。
 >
-> **為什麼不用 MEAI 11：**RimWorld 本體附帶了一部分 `Microsoft.Extensions.*`（DependencyInjection、Logging、Options、Configuration、Primitives）與 `System.Diagnostics.DiagnosticSource`，組件版本都是 `10.0.0.0`。MEAI 10.x 只需要這些組件的 `10.0.0.0`，框架因此不出貨它們、直接沿用遊戲那份；MEAI 11 要求 `11.0.0.0`，會迫使 Mod 另外出貨一份互相衝突的新版。
+> **為什麼不用 MEAI 11：**RimWorld 本體附帶了一部分 `Microsoft.Extensions.*`（DependencyInjection、Logging、Options、Configuration、Primitives）與 `System.Diagnostics.DiagnosticSource`，組件版本都是 `10.0.0.0`。MEAI 10.x 只需要這些組件的 `10.0.0.0`，RimLLM 因此不出貨它們、直接沿用遊戲那份；MEAI 11 要求 `11.0.0.0`，會迫使 Mod 另外出貨一份互相衝突的新版。
 
-框架本身的組件不在 NuGet 上，那部分請看方案 B。
+RimLLM 本身的組件不在 NuGet 上，那部分請看方案 B。
 
 ### 方案 B —— 直接參考 DLL
 
-直接從已安裝的框架 Mod 參考 DLL。`<Private>false</Private>` 是阻止 MSBuild 把它們複製到你輸出目錄的關鍵。
+直接從已安裝的 RimLLM Mod 參考 DLL。`<Private>false</Private>` 是阻止 MSBuild 把它們複製到你輸出目錄的關鍵。
 
 ```xml
 <PropertyGroup>
   <TargetFramework>net10.0</TargetFramework>
-  <RimLLMDir>$(MSBuildProgramFiles32)\Steam\steamapps\common\RimWorld\Mods\RimLLM Framework\Assemblies</RimLLMDir>
+  <RimLLMDir>$(MSBuildProgramFiles32)\Steam\steamapps\common\RimWorld\Mods\RimLLM\Assemblies</RimLLMDir>
 </PropertyGroup>
 
 <ItemGroup>
-  <Reference Include="RimLLM Framework">
-    <HintPath>$(RimLLMDir)\RimLLM Framework.dll</HintPath>
+  <Reference Include="RimLLM">
+    <HintPath>$(RimLLMDir)\RimLLM.dll</HintPath>
     <Private>false</Private>
   </Reference>
   <Reference Include="Microsoft.Extensions.AI.Abstractions">
@@ -106,15 +106,15 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 
 ### 載入順序
 
-在你的 Mod 的 `About/About.xml` 宣告相依，確保框架先初始化：
+在你的 Mod 的 `About/About.xml` 宣告相依，確保 RimLLM 先初始化：
 
 ```xml
 <loadAfter>
-  <li>GreenMushroom.RimLLMFramework</li>
+  <li>GreenMushroom.RimLLM</li>
 </loadAfter>
 ```
 
-框架本身的第三方整合層需要 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)（`brrainz.harmony`），
+RimLLM 本身的第三方整合層需要 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)（`brrainz.harmony`），
 已在 `About.xml` 宣告為必要相依。`0Harmony.dll` **不會**隨 `Assemblies/` 出貨，執行期由 Harmony Mod 提供。
 
 ---
@@ -126,7 +126,7 @@ Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 
 **如果你已經會用 [`Microsoft.Extensions.AI`](https://www.nuget.org/packages/Microsoft.Extensions.AI/10.11.0)，你就已經會用這套 API。**
 
-RimLLM Framework 的全部工作，就是交給你一個標準的 MEAI `IChatClient`。從那一行之後全是純 Microsoft.Extensions.AI，因此本文件只寫本框架專屬的部分；MEAI 本身的語法請看 [Microsoft 官方文件](https://learn.microsoft.com/zh-tw/dotnet/ai/microsoft-extensions-ai)。
+RimLLM 的全部工作，就是交給你一個標準的 MEAI `IChatClient`。從那一行之後全是純 Microsoft.Extensions.AI，因此本文件只寫 RimLLM 專屬的部分；MEAI 本身的語法請看 [Microsoft 官方文件](https://learn.microsoft.com/zh-tw/dotnet/ai/microsoft-extensions-ai)。
 
 ### 只有一行不一樣
 
@@ -141,26 +141,26 @@ IChatClient client = RimLLMProvider.CreateChatClient("myai.mod");
 
 ```csharp
 using Microsoft.Extensions.AI;
-using RimLLM_Framework;
+using RimLLM;
 
 IChatClient client = RimLLMProvider.CreateChatClient("myai.mod");
 
 Log.Message((await client.GetResponseAsync("What is AI?")).Text);
 ```
 
-訊息清單與 `ChatOptions` 的用法與 MEAI 文件完全相同。唯一與本框架有關的規則是：不設定 `ModelId` —— 或填 `"fallback"`（`RimLLMChatOptions.FallbackModelId`，大小寫不限）—— 時，實際由哪個供應商與模型執行，交給玩家設定的 Fallback 鏈決定。對外而言備援鏈就是一個叫 `fallback` 的模型；要指定就填 `"供應商:模型"` 形式的項目。帶後綴的 `"fallback:…"` 視為一般項目，走相同的 `"供應商:模型"` 規則。指定的模型不論路由策略為何、是否已在鏈上，一律最先嘗試，失敗後才輪到鏈上其餘候選。`RimLLMProvider.GetFallbackChain()` 會依設定順序回傳玩家備援鏈的副本，可用來做模型選單。
+訊息清單與 `ChatOptions` 的用法與 MEAI 文件完全相同。唯一與 RimLLM 有關的規則是：不設定 `ModelId` —— 或填 `"fallback"`（`RimLLMChatOptions.FallbackModelId`，大小寫不限）—— 時，實際由哪個供應商與模型執行，交給玩家設定的 Fallback 鏈決定。對外而言備援鏈就是一個叫 `fallback` 的模型；要指定就填 `"供應商:模型"` 形式的項目。帶後綴的 `"fallback:…"` 視為一般項目，走相同的 `"供應商:模型"` 規則。指定的模型不論路由策略為何、是否已在鏈上，一律最先嘗試，失敗後才輪到鏈上其餘候選。`RimLLMProvider.GetFallbackChain()` 會依設定順序回傳玩家備援鏈的副本，可用來做模型選單。
 
 `RimLLMProvider.GetContextWindow("供應商:模型")` 回傳該模型的上下文上限（token 數），可用來依上限的百分比壓縮對話歷史。玩家在模型設置分頁手動填寫的值優先，否則是玩家上次重新整理該供應商模型清單時記下的值 —— 優先採用供應商自己的 API（OpenRouter、Groq、Gemini），其餘由 [models.dev](https://models.dev) 資料庫補齊。上限不明、或傳入的不是明確的 `"供應商:模型"` 時回傳 `null` —— 它不會替你猜備援鏈最後會選哪個模型，拿到 `null` 時請用你自己的預設值。
 
-有兩個欄位沒設定時框架會補預設值：`MaxOutputTokens` 為 **1024**、`Temperature` 為 **0.7**。批次翻譯、多角色對話、欄位很多的結構化輸出這類長回應請自行設定 `MaxOutputTokens`，否則回覆會在 1024 個 token 處被截斷。
+有兩個欄位沒設定時 RimLLM 會補預設值：`MaxOutputTokens` 為 **1024**、`Temperature` 為 **0.7**。批次翻譯、多角色對話、欄位很多的結構化輸出這類長回應請自行設定 `MaxOutputTokens`，否則回覆會在 1024 個 token 處被截斷。
 
 回傳的 `ChatResponse` 就是供應商產生的那一個，除了 `ModelId` 被改寫成 `"供應商:模型"`（讓你在 failover 之後仍分辨得出實際是誰回的）之外，一律原樣交還。`ResponseId`、`CreatedAt`、`ConversationId`、`Usage`、`FinishReason`、`RawRepresentation` 與 `AdditionalProperties` 都是供應商設什麼就是什麼，包括 `null`。`Usage` 為 `null` 代表供應商沒有回報 token 數，不是這次呼叫免費。
 
 ### 串流
 
-串流是標準 MEAI 的 `GetStreamingResponseAsync` / `await foreach`，語法見 MEAI 文件。框架額外保證一件事：整條 Fallback 鏈失敗時，會從 `await foreach` 擲出帶有最後一個候選 `Error`、`RetryAfter` 與 `HttpStatusCode` 的 `RimLLMException`（原始例外在 `InnerException`），串流不會無聲結束。非串流呼叫遵守同一份契約。
+串流是標準 MEAI 的 `GetStreamingResponseAsync` / `await foreach`，語法見 MEAI 文件。RimLLM 額外保證一件事：整條 Fallback 鏈失敗時，會從 `await foreach` 擲出帶有最後一個候選 `Error`、`RetryAfter` 與 `HttpStatusCode` 的 `RimLLMException`（原始例外在 `InnerException`），串流不會無聲結束。非串流呼叫遵守同一份契約。
 
-框架**不會**把 update 派送到 Unity 主執行緒。迴圈在哪個執行緒續行，取決於你自己的 `await`：在主執行緒上開始 `await foreach`，Unity 的 `SynchronizationContext` 會讓每一輪都回到主執行緒；若從 `Task.Run` 或 `ConfigureAwait(false)` 之後開始，迴圈本體就跑在執行緒池上，此時只能透過 `RimLLMDispatcher.EnqueueOnMainThread` 碰遊戲或 UI 狀態。
+RimLLM**不會**把 update 派送到 Unity 主執行緒。迴圈在哪個執行緒續行，取決於你自己的 `await`：在主執行緒上開始 `await foreach`，Unity 的 `SynchronizationContext` 會讓每一輪都回到主執行緒；若從 `Task.Run` 或 `ConfigureAwait(false)` 之後開始，迴圈本體就跑在執行緒池上，此時只能透過 `RimLLMDispatcher.EnqueueOnMainThread` 碰遊戲或 UI 狀態。
 
 ### 結構化輸出
 
@@ -186,7 +186,7 @@ PawnIncidentDecision decision = await client.GetResponseObjectAsync<PawnIncident
 
 ### 原生 Tool Calling（函式呼叫）
 
-RimLLM Framework 原生支援 Microsoft.Extensions.AI 的 Tool Calling（`AIFunction`、`ChatOptions.Tools`、`FunctionCallContent`）。所有內建供應商都走 OpenAI 協定，工具定義與呼叫只有一種 wire 形狀。`AIFunctionFactory.Create` 使用 MEAI 的 .NET 10 資產與遊戲內建的 System.Text.Json；詳見[架構設計](Documentation/ARCHITECTURE_zh.md)。
+RimLLM 原生支援 Microsoft.Extensions.AI 的 Tool Calling（`AIFunction`、`ChatOptions.Tools`、`FunctionCallContent`）。所有內建供應商都走 OpenAI 協定，工具定義與呼叫只有一種 wire 形狀。`AIFunctionFactory.Create` 使用 MEAI 的 .NET 10 資產與遊戲內建的 System.Text.Json；詳見[架構設計](Documentation/ARCHITECTURE_zh.md)。
 
 #### 1. 自動迴圈執行模式（推薦，內建 Unity 主執行緒安全調度）
 
@@ -227,11 +227,11 @@ Log.Message(response.Text);
 * **送出前先確認工具到得了模型。** 不支援原生函式呼叫的供應商會在呼叫前把請求的 `Tools` 移除。`RimLLMProvider.GetEffectiveCapabilities()` 回傳目前備援鏈可能路由到的所有候選能力的**交集** —— 那裡的 `SupportsFunctionCalling` 為 `true`，就沒有任何候選會丟掉你的工具。傳入與 `ChatOptions.ModelId` 相同格式的 `"Provider:Model"` 字串可以縮小範圍。
 * **工具仍被丟掉時，回應會告訴你。** `response.WereToolsStripped()`（串流的每個 `ChatResponseUpdate` 也有同名方法）為 `true` 代表實際回答的供應商根本沒看過工具定義。這和「模型決定不呼叫工具」是兩回事，要分開處理。
 * **fallback 可能在迴圈中途換供應商。** 每一輪都是獨立請求，第 3 輪可能由第 1 輪之外的供應商回答，歷史裡帶著前一家產生的 `tool_call_id`。所有內建供應商都走 OpenAI 協議，因此可以互通；若你的邏輯依賴實際回答的模型，檢查 `response.ModelId`（`"Provider:Model"`）。
-* **框架不保存任何對話狀態。** 歷史、上下文修剪與 token 預算都由呼叫端負責；框架只負責把溢位對應成 `LLMError.ContextWindowExceeded`。
+* **RimLLM 不保存任何對話狀態。** 歷史、上下文修剪與 token 預算都由呼叫端負責；RimLLM 只負責把溢位對應成 `LLMError.ContextWindowExceeded`。
 
 ### Embedding 向量
 
-形狀一樣：一行框架呼叫，之後全是標準 MEAI：
+形狀一樣：一行 RimLLM 呼叫，之後全是標準 MEAI：
 
 ```csharp
 IEmbeddingGenerator<string, Embedding<float>> generator =
@@ -246,7 +246,7 @@ IEmbeddingGenerator<string, Embedding<float>> generator =
 
 ### 決策模型
 
-需要「有型別的答案」而不是文章時，框架提供決策服務，後端走 TypeSafe 的 System One 協議。計畫建一次就能重複使用：
+需要「有型別的答案」而不是文章時，RimLLM 提供決策服務，後端走 TypeSafe 的 System One 協議。計畫建一次就能重複使用：
 
 ```csharp
 var plan = new QuestionSet();
@@ -257,11 +257,11 @@ QuestionSetResult result = await decisions.EvaluateAsync(speakerText, plan);
 double hostileProbability = result.Get(hostile).Probability;
 ```
 
-決策供應商預設為**停用**。設定頁列出 TypeSafe（Jev）、Clef、Liquid d1、Solar Decide、Kev、Tev1、Laya、Span、Microsoft Decision-1、OpenAI Decisions 與 Google Gemini Decision；模型、端點與金鑰都依供應商分開儲存，金鑰走和對話金鑰相同的 AES 加密，頁面可抓取供應商模型清單，連線測試會送出一個真正的一題決策。端點填 origin：客戶端會自動接上 `/v1/systemone`，因此任何相容 System One 的閘道都能用（Gemini 的 `/v1beta/decisions` 由框架轉接）。決策呼叫和對話、embedding 共用呼叫者記錄、防濫用節流與每日 token 預算，錯誤契約也一致：一律以 `RimLLMException`（附 `LLMError` 代碼）呈現（401 對應 `InvalidKey`、429 對應 `RateLimit`、5xx 對應 `ProviderOffline`、SDK 逾時對應 `Timeout`、連不上對應 `NetworkError`），呼叫端取消維持 `OperationCanceledException`；未啟用供應商、或 `https://` 端點缺金鑰，都會在送出前就以 `RimLLMException` 拒絕。服務本身不內建政策或路由：計畫與「機率代表什麼」都由呼叫端決定。
+決策供應商預設為**停用**。設定頁列出 TypeSafe（Jev）、Clef、Liquid d1、Solar Decide、Kev、Tev1、Laya、Span、Microsoft Decision-1、OpenAI Decisions 與 Google Gemini Decision；模型、端點與金鑰都依供應商分開儲存，金鑰走和對話金鑰相同的 AES 加密，頁面可抓取供應商模型清單，連線測試會送出一個真正的一題決策。端點填 origin：客戶端會自動接上 `/v1/systemone`，因此任何相容 System One 的閘道都能用（Gemini 的 `/v1beta/decisions` 由 RimLLM 轉接）。決策呼叫和對話、embedding 共用呼叫者記錄、防濫用節流與每日 token 預算，錯誤契約也一致：一律以 `RimLLMException`（附 `LLMError` 代碼）呈現（401 對應 `InvalidKey`、429 對應 `RateLimit`、5xx 對應 `ProviderOffline`、SDK 逾時對應 `Timeout`、連不上對應 `NetworkError`），呼叫端取消維持 `OperationCanceledException`；未啟用供應商、或 `https://` 端點缺金鑰，都會在送出前就以 `RimLLMException` 拒絕。服務本身不內建政策或路由：計畫與「機率代表什麼」都由呼叫端決定。
 
 #### 從自己的 Mod 選用決策供應商
 
-Mod 不一定要用玩家啟用的那一家。它可以先問框架「到底設定了沒」，再對自己選的供應商做決策——直接沿用框架為該供應商保存（加密）的金鑰，玩家不必輸入第二次。
+Mod 不一定要用玩家啟用的那一家。它可以先問 RimLLM「到底設定了沒」，再對自己選的供應商做決策——直接沿用 RimLLM 為該供應商保存（加密）的金鑰，玩家不必輸入第二次。
 
 ```csharp
 // 1) 玩家有沒有設定決策模型？
@@ -288,7 +288,7 @@ IReadOnlyList<string> models = await decisions.FetchModelsAsync("TypeSafe", canc
 
 本機端點有兩點要注意：
 
-* **不需要 API 金鑰。** 本機服務多半不驗證憑證，金鑰欄位可以留白，框架會送出佔位值。`https://` 端點仍然一定要有真金鑰，缺金鑰的呼叫會在送出前就以 `InvalidKey` 拒絕。
+* **不需要 API 金鑰。** 本機服務多半不驗證憑證，金鑰欄位可以留白，RimLLM 會送出佔位值。`https://` 端點仍然一定要有真金鑰，缺金鑰的呼叫會在送出前就以 `InvalidKey` 拒絕。
 * **明文 HTTP 直接可用。** 決策 SDK 直接接受 `http://` 端點，本機服務收到的就是一般的明文 HTTP，不需要任何代理或憑證。
 
 明文 HTTP 代表請求（以及其中的遊戲文字）在送往服務的途中沒有加密。請只把它用在自己架設的服務；跨到你不掌控的網路時，請維持 `https://`。
@@ -337,9 +337,9 @@ ChatResponse response = await client.GetResponseAsync(messages, options);
 
 ### 你不必自己寫的部分
 
-這才是這個框架存在的意義。以下全部已經在那一個 `IChatClient` 後面完成：
+這才是 RimLLM 存在的意義。以下全部已經在那一個 `IChatClient` 後面完成：
 
-| 你可以省略 | 因為框架已經做了 |
+| 你可以省略 | 因為 RimLLM 已經做了 |
 | --- | --- |
 | API 金鑰的儲存與 UI | 使用 OS 每使用者保護金鑰的 AES-256 加密設定，所有 Mod 共用同一份 |
 | 挑選供應商或模型 | 玩家設定的 Fallback 鏈，項目為 `Provider:Model` 形式 |
@@ -356,16 +356,16 @@ ChatResponse response = await client.GetResponseAsync(messages, options);
 
 ### API 表面速查
 
-`using RimLLM_Framework;` 會引入 13 個公開型別。多數 Mod 只會碰到第一列：
+`using RimLLM;` 會引入 13 個公開型別。多數 Mod 只會碰到第一列：
 
 | 分層 | 型別 | 什麼時候需要 |
 | --- | --- | --- |
 | **呼叫模型** | `RimLLMProvider`、`RimLLMChatOptions`、`RimLLMException`、`LLMError`、`RimLLMClientExtensions`（`GetResponseObjectAsync<T>`、`WereToolsStripped`）、`RimWorldFunctionInvoker` | 一定會用到 —— 這就是全部的使用端 API |
-| **做決策** | `RimLLMDecisionClient`、`DecisionAvailability` | 只有要用框架跑有型別的決策（是／否、選項、分數）時 |
+| **做決策** | `RimLLMDecisionClient`、`DecisionAvailability` | 只有要用 RimLLM 跑有型別的決策（是／否、選項、分數）時 |
 | **提供供應商** | `ILLMProvider`、`LLMProviderCapabilities`、`IRimLLMSettings` | 只有要用 `RimLLMProvider.RegisterProvider` 註冊自己的 LLM 後端時（`ILLMProvider` 直接產出標準 `Microsoft.Extensions.AI.IChatClient`） |
 | **診斷** | `TestResult`、`ProviderIds`、`LLMErrorMapper` | 連線測試、內建供應商 ID 常數、HTTP 狀態碼對照 |
 
-`ILLMProvider` 在 `RimLLM_Framework.Providers`，其餘 13 個在 `RimLLM_Framework` 本身。
+`ILLMProvider` 在 `RimLLM.Providers`，其餘 13 個在 `RimLLM` 本身。
 
 其餘的 `IChatClient`、`ChatMessage`、`ChatResponse`、`ChatResponseUpdate`、`IEmbeddingGenerator` 全都是 `Microsoft.Extensions.AI`。具體的 client 類別刻意設為 `internal`，所以沒有任何 RimLLM 的 client 型別需要你對接。
 
@@ -378,7 +378,7 @@ ChatResponse response = await client.GetResponseAsync(messages, options);
 1. **多供應商支援** —— Gemini、OpenAI、DeepSeek、Groq、Grok、Z.ai、OpenRouter、Kimi、MiniMax、Qwen、NVIDIA、Player2，以及任何 OpenAI 相容端點（LM Studio、Ollama、vLLM 等）。
 2. **容錯與模型 Fallback** —— 玩家設定的備援鏈，搭配指數退避、以模型為單位的冷卻、四種路由策略與上下文上限查詢。
 3. **API 金鑰加密** —— AES-256，金鑰由目前 OS 使用者保護；設定介面預設遮蔽，也不會出現在請求 URL。
-4. **設定介面** —— 首頁用紅／綠狀態卡說明「能不能用」，並有需確認的「恢復預設」按鈕，「連接 AI」四步驟精靈（預選 Gemini）讓你從供應商清單挑模型，測試成功後自動加入（一把 Gemini 金鑰同時用你選的模型設好 Embedding 與決策）；框架不會預選任何模型；進階頁預設折疊並附白話說明，另有可過濾的模型選擇器與支援 Markdown 的對話測試頁。
+4. **設定介面** —— 首頁用紅／綠狀態卡說明「能不能用」，並有需確認的「恢復預設」按鈕，「連接 AI」四步驟精靈（預選 Gemini）讓你從供應商清單挑模型，測試成功後自動加入（一把 Gemini 金鑰同時用你選的模型設好 Embedding 與決策）；RimLLM 不會預選任何模型；進階頁預設折疊並附白話說明，另有可過濾的模型選擇器與支援 Markdown 的對話測試頁。
 5. **除錯分頁** —— 逐請求日誌開關（預設關閉）。
 6. **一鍵連線測試** —— 檢查延遲、API 金鑰與模型。
 7. **執行緒安全** —— 設定加鎖、主執行緒派送、背景節流寫入遙測。
@@ -396,7 +396,7 @@ ChatResponse response = await client.GetResponseAsync(messages, options);
 
 ## 🛠️ 架構、安全性與測試
 
-框架怎麼做到上述功能、每項安全機制實際防得住什麼，以及如何執行測試：**[Documentation/ARCHITECTURE_zh.md](Documentation/ARCHITECTURE_zh.md)**。
+RimLLM 怎麼做到上述功能、每項安全機制實際防得住什麼，以及如何執行測試：**[Documentation/ARCHITECTURE_zh.md](Documentation/ARCHITECTURE_zh.md)**。
 
 ---
 

@@ -1,0 +1,118 @@
+#nullable enable
+
+*REMOVED*RimLLM.Mod.BudgetSettingsDrawer
+*REMOVED*RimLLM.Mod.ChatTestDrawer
+*REMOVED*RimLLM.Mod.CompatSettingsDrawer
+*REMOVED*RimLLM.Mod.DebugSettingsDrawer
+*REMOVED*RimLLM.Mod.DecisionSettingsDrawer
+*REMOVED*RimLLM.Mod.Dialog_SelectModel
+*REMOVED*RimLLM.Mod.Dialog_SelectModel.Dialog_SelectModel(System.Collections.Generic.List<string!>! models, System.Action<string!>! onSelected) -> void
+*REMOVED*RimLLM.Mod.Dialog_SelectModel.Dialog_SelectModel(System.Collections.Generic.List<string!>! models, System.Action<string!>! onSelected, string? providerId) -> void
+*REMOVED*RimLLM.Mod.Dialog_SetContextWindow
+*REMOVED*RimLLM.Mod.Dialog_SetContextWindow.Dialog_SetContextWindow(string! entry, int currentTokens, System.Action<int>! onConfirmed) -> void
+*REMOVED*RimLLM.Mod.EmbeddingSettingsDrawer
+*REMOVED*RimLLM.Mod.FallbackSettingsDrawer
+*REMOVED*RimLLM.Mod.GenericProviderSubTabDrawer
+*REMOVED*RimLLM.Mod.GlobalConfigDrawer
+*REMOVED*RimLLM.Mod.HomeDrawer
+*REMOVED*RimLLM.Mod.ModelSettingsDrawer
+*REMOVED*RimLLM.Mod.ProviderSettingsDrawer
+*REMOVED*RimLLM.Mod.RimLLMSettingsUI
+*REMOVED*RimLLM.Mod.ServiceConsumersDrawer
+*REMOVED*RimLLM.Mod.SetupWizardDrawer
+*REMOVED*override RimLLM.Mod.Dialog_SelectModel.DoWindowContents(UnityEngine.Rect inRect) -> void
+*REMOVED*override RimLLM.Mod.Dialog_SelectModel.InitialSize.get -> UnityEngine.Vector2
+*REMOVED*override RimLLM.Mod.Dialog_SetContextWindow.DoWindowContents(UnityEngine.Rect inRect) -> void
+*REMOVED*override RimLLM.Mod.Dialog_SetContextWindow.InitialSize.get -> UnityEngine.Vector2
+*REMOVED*override RimLLM.Mod.Dialog_SetContextWindow.OnAcceptKeyPressed() -> void
+*REMOVED*static RimLLM.Manager.RimLLMJsonHelper.ValidateRequiredMembers(object! value, System.Type! type, System.Collections.Generic.HashSet<System.Type!>! visitedTypes) -> void
+*REMOVED*static RimLLM.Manager.RimLLMJsonHelper.ValidateStructuredObject<T>(T result) -> void
+*REMOVED*static RimLLM.Mod.BudgetSettingsDrawer.DrawBudgetSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.BudgetSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.ChatTestDrawer.DrawChatTestSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.ChatTestDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.ChatTestDrawer.Initialize(RimLLM.Mod.RimLLMSettings! settings) -> void
+*REMOVED*static RimLLM.Mod.CompatSettingsDrawer.DrawCompatSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.CompatSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.DebugSettingsDrawer.DrawDebugSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.DebugSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.ActiveDecisionSubTab.get -> string!
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.ActiveDecisionSubTab.set -> void
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.DrawMiddleDecisionMenu(UnityEngine.Rect rect) -> void
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.DecisionSettingsDrawer.GetProviderDisplayName(string! providerId) -> string!
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.ActiveEmbeddingSubTab.get -> string!
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.ActiveEmbeddingSubTab.set -> void
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.DrawEmbeddingSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.DrawMiddleEmbeddingMenu(UnityEngine.Rect rect) -> void
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.EmbeddingSettingsDrawer.GetProviderDisplayName(string! providerId) -> string!
+*REMOVED*static RimLLM.Mod.FallbackSettingsDrawer.DrawFallbackSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.FallbackSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.GenericProviderSubTabDrawer.DrawGenericProviderSettings(Verse.Listing_Standard! listing, string! providerId) -> void
+*REMOVED*static RimLLM.Mod.GlobalConfigDrawer.DrawGlobalConfigSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.GlobalConfigDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.HomeDrawer.DrawHome(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.HomeDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.ModelSettingsDrawer.DrawModelSettings(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.ModelSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.ModelSettingsDrawer.RowCount() -> int
+*REMOVED*static RimLLM.Mod.ProviderSettingsDrawer.ActiveProviderSubTab.get -> string!
+*REMOVED*static RimLLM.Mod.ProviderSettingsDrawer.ActiveProviderSubTab.set -> void
+*REMOVED*static RimLLM.Mod.ProviderSettingsDrawer.DrawMiddleProviderMenu(UnityEngine.Rect rect) -> void
+*REMOVED*static RimLLM.Mod.ProviderSettingsDrawer.DrawRightDetailContent(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.ProviderSettingsDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.RimLLMSettingsUI.DoSettingsWindowContents(UnityEngine.Rect inRect) -> void
+*REMOVED*static RimLLM.Mod.RimLLMSettingsUI.Initialize(RimLLM.Mod.RimLLMSettings! settings) -> void
+*REMOVED*static RimLLM.Mod.ServiceConsumersDrawer.DrawServiceConsumers(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.ServiceConsumersDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.SetupWizardDrawer.DrawSetupWizard(Verse.Listing_Standard! listing) -> void
+*REMOVED*static RimLLM.Mod.SetupWizardDrawer.GetHeight(float width) -> float
+*REMOVED*static RimLLM.Mod.SetupWizardDrawer.Restart() -> void
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.FetchStatus -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.Fetching -> System.Collections.Generic.Dictionary<string!, bool>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.ModelFilters -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.ModelScrollPositions -> System.Collections.Generic.Dictionary<string!, UnityEngine.Vector2>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.RevealedKeys -> System.Collections.Generic.Dictionary<string!, bool>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.TestStatus -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static readonly RimLLM.Mod.GenericProviderSubTabDrawer.Testing -> System.Collections.Generic.Dictionary<string!, bool>!
+*REMOVED*static readonly RimLLM.Mod.RimLLMUIStyle.SelectionFill -> UnityEngine.Color
+RimLLM.IRimLLMSettings.GetMaxOutputTokens(string! providerId, string! modelName) -> int?
+RimLLM.IRimLLMSettings.IsReasoningEffortDisabled(string! providerId, string! modelName, Microsoft.Extensions.AI.ReasoningEffort effort) -> bool
+RimLLM.IRimLLMSettings.TotalCacheWriteTokens.get -> long
+RimLLM.IRimLLMSettings.TotalCacheWriteTokens.set -> void
+RimLLM.IRimLLMSettings.TotalCachedPromptTokens.get -> long
+RimLLM.IRimLLMSettings.TotalCachedPromptTokens.set -> void
+RimLLM.IRimLLMSettings.TotalReasoningTokens.get -> long
+RimLLM.IRimLLMSettings.TotalReasoningTokens.set -> void
+RimLLM.Mod.RimLLMSettings.GetMaxOutputTokens(string! providerId, string! modelName) -> int?
+RimLLM.Mod.RimLLMSettings.IsReasoningEffortDisabled(string! providerId, string! modelName, Microsoft.Extensions.AI.ReasoningEffort effort) -> bool
+RimLLM.Mod.RimLLMSettings.TotalCacheWriteTokens.get -> long
+RimLLM.Mod.RimLLMSettings.TotalCacheWriteTokens.set -> void
+RimLLM.Mod.RimLLMSettings.TotalCachedPromptTokens.get -> long
+RimLLM.Mod.RimLLMSettings.TotalCachedPromptTokens.set -> void
+RimLLM.Mod.RimLLMSettings.TotalReasoningTokens.get -> long
+RimLLM.Mod.RimLLMSettings.TotalReasoningTokens.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalCacheWriteTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.TotalCacheWriteTokens.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalCachedPromptTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.TotalCachedPromptTokens.set -> void
+RimLLM.Mod.RimLLMTelemetryStore.TotalReasoningTokens.get -> long
+RimLLM.Mod.RimLLMTelemetryStore.TotalReasoningTokens.set -> void
+RimLLM.RimLLMChatOptions.ReasoningContext.get -> RimLLM.RimLLMReasoningContext?
+RimLLM.RimLLMChatOptions.ReasoningContext.set -> void
+RimLLM.RimLLMChatOptions.StrictModel.get -> bool
+RimLLM.RimLLMChatOptions.StrictModel.set -> void
+RimLLM.RimLLMReasoningContext
+RimLLM.RimLLMReasoningContext.AllTurns = 2 -> RimLLM.RimLLMReasoningContext
+RimLLM.RimLLMReasoningContext.Auto = 0 -> RimLLM.RimLLMReasoningContext
+RimLLM.RimLLMReasoningContext.CurrentTurn = 1 -> RimLLM.RimLLMReasoningContext
+override RimLLM.Mod.RimLLMMod.WriteSettings() -> void
+static RimLLM.Mod.RimLLMUIStyle.DrawNavSelection(UnityEngine.Rect rect, bool selected) -> void
+static RimLLM.RimLLMProvider.GetMaxOutputTokens(string? modelId) -> int?
+static readonly RimLLM.Mod.RimLLMUIStyle.Gold -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.PanelBorder -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.PanelFill -> UnityEngine.Color
+static readonly RimLLM.Mod.RimLLMUIStyle.SelectedFill -> UnityEngine.Color
