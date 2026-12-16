@@ -17,12 +17,11 @@ public partial class LegacyNameTests
     [GeneratedRegex("RimLLM(?:[ _-]|%20)?Framework", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
     private static partial Regex LegacyName { get; }
 
-    /// <summary>不能跟著改名的字串：既有金鑰的識別碼（見 SecureKeyStoreTests），以及 repo 改名前後都有效的網址。</summary>
+    /// <summary>不能跟著改名的字串：既有金鑰的識別碼（見 SecureKeyStoreTests）。</summary>
     private static readonly string[] Allowed =
     [
         "\"GreenMushroom.RimLLMFramework\"",
-        "\"RimLLM Framework secure storage v3\"u8",
-        "https://github.com/mushroomTW/RimLLM-Framework"
+        "\"RimLLM Framework secure storage v3\"u8"
     ];
 
     [TestCase("About")]

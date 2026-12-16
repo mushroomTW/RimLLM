@@ -18,7 +18,7 @@ internal sealed record RimLLMAppAttribution(string Title, string Url)
 {
     /// <summary>框架本身的身分；呼叫端無法歸屬或未設定時使用。</summary>
     public static readonly RimLLMAppAttribution Self =
-        new("RimLLM", "https://github.com/mushroomTW/RimLLM-Framework");
+        new("RimLLM", "https://github.com/mushroomTW/RimLLM");
 
     private static readonly AsyncLocal<RimLLMAppAttribution?> CurrentValue = new();
 
