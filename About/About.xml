@@ -3,7 +3,7 @@
   <name>RimLLM</name>
   <author>綠菇</author>
   <packageId>GreenMushroom.RimLLM</packageId>
-  <modVersion>2026.12.16.1</modVersion>
+  <modVersion>2026.12.16.2</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
