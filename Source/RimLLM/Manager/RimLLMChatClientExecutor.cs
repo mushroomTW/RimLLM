@@ -49,9 +49,9 @@ internal static class RimLLMChatClientExecutor
         ArgumentNullException.ThrowIfNull(client);
 
         IList<ChatMessage> builtMessages = BuildMessages(messages, options);
-        float resolvedTimeout = ApiTimeouts.Resolve(timeoutSeconds);
+        float resolvedTimeout = ApiTimeouts.ResolveNonStreaming(timeoutSeconds);
 
-        using var timeoutCts = new CancellationTokenSource(ResolveTimeout(resolvedTimeout));
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(resolvedTimeout));
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
         ChatResponse response;
         try

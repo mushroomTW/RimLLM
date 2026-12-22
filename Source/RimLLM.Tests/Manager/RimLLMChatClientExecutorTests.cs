@@ -27,6 +27,42 @@ public class RimLLMChatClientExecutorTests
     }
 
     [Test]
+    public async Task GenerateAsync_AllowsReplyLongerThanTheIdleTimeout()
+    {
+        ChatResponse response = await RimLLMChatClientExecutor.GenerateAsync(DelayedParams(replyAfterMs: 1500, timeoutSeconds: 1f));
+
+        ClassicAssert.AreEqual("done", response.Text);
+    }
+
+    [Test]
+    public async Task GenerateAsync_StillTimesOutWhenNoReplyArrives()
+    {
+        RimLLMException ex = await Assert.CatchAsync<RimLLMException>(() =>
+            RimLLMChatClientExecutor.GenerateAsync(DelayedParams(replyAfterMs: 10000, timeoutSeconds: 0.1f)));
+
+        ClassicAssert.AreEqual(LLMError.Timeout, ex.Error);
+    }
+
+    private static GenerationParams DelayedParams(int replyAfterMs, float timeoutSeconds) =>
+        new(new DelayedReplyClient(replyAfterMs), [new ChatMessage(ChatRole.User, "hi")], Options: null, "model", UseNativeSchema: false, "P1", timeoutSeconds, CancellationToken.None);
+
+    private sealed class DelayedReplyClient(int replyAfterMs) : IChatClient
+    {
+        public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions options = null, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(replyAfterMs, cancellationToken);
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, "done"));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions options = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public object GetService(Type serviceType, object serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    [Test]
     public void TestEstimateTokens_DistinguishesCjkFromLatin()
     {
         // 英文約 4 字元一個 token；先前一律 0.8 token／字元，會把 40 字元的英文估成 32。
