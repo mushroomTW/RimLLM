@@ -496,21 +496,23 @@ public class EmbeddingReviewRegressionTests
                 int extension = sizeLine.IndexOf(';', StringComparison.Ordinal);
                 string sizeText = extension >= 0 ? sizeLine.Substring(0, extension) : sizeLine;
                 if (!int.TryParse(sizeText, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int size)) return false;
-                if (size == 0)
-                {
-                    string trailer;
-                    do
-                    {
-                        trailer = await ReadLineAsync(stream, cancellationToken).ConfigureAwait(false);
-                        if (trailer == null) return false;
-                    }
-                    while (trailer.Length > 0);
-                    return true;
-                }
+                if (size == 0) return await DrainTrailersAsync(stream, cancellationToken).ConfigureAwait(false);
 
                 if (!await DrainBytesAsync(stream, size, cancellationToken).ConfigureAwait(false)) return false;
                 if (!await DrainBytesAsync(stream, 2, cancellationToken).ConfigureAwait(false)) return false;
             }
+        }
+
+        private static async Task<bool> DrainTrailersAsync(NetworkStream stream, CancellationToken cancellationToken)
+        {
+            string trailer;
+            do
+            {
+                trailer = await ReadLineAsync(stream, cancellationToken).ConfigureAwait(false);
+                if (trailer == null) return false;
+            }
+            while (trailer.Length > 0);
+            return true;
         }
 
         private static async Task<string> ReadLineAsync(NetworkStream stream, CancellationToken cancellationToken)

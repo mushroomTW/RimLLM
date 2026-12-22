@@ -496,8 +496,8 @@ internal static class DecisionTestDrawer
     {
         string key = string.Join("\u001f",
             _form.Mode, _form.State, _form.Question, _form.WhenYes, _form.WhenNo,
-            string.Join("\u001e", _form.Options.ConvertAll(o => o.Label + "\u001d" + o.Description)),
-            string.Join("\u001e", _form.Levels));
+            string.Join('\u001e', _form.Options.ConvertAll(o => o.Label + "\u001d" + o.Description)),
+            string.Join('\u001e', _form.Levels));
         if (key == _requestJsonKey) return _requestJson;
 
         _requestJsonKey = key;

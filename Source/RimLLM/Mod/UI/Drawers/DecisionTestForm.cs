@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -189,7 +190,7 @@ internal sealed class DecisionTestOutcome
                 topLabel = rating.MostLikelyLevel < sentLevels.Count ? sentLevels[rating.MostLikelyLevel] : "";
                 for (int i = 0; i < sentLevels.Count; i++)
                 {
-                    bars.Add(new DecisionTestBar($"{i} · {sentLevels[i]}", rating.ProbabilityOf(i), i == rating.MostLikelyLevel));
+                    bars.Add(new DecisionTestBar($"{i.ToString(CultureInfo.InvariantCulture)} · {sentLevels[i]}", rating.ProbabilityOf(i), i == rating.MostLikelyLevel));
                 }
                 break;
         }

@@ -88,59 +88,61 @@ public class StatefulPropertyTests
         const string Target = "provider/model";
         for (int seed = 0; seed < Seeds; seed++)
         {
-            var random = new Random(seed);
-            var ledger = new RimLLMHealthLedger();
-            int failures = 0;
-            DateTime until = DateTime.MinValue;
-            var latencies = new List<long>();
-
-            for (int step = 0; step < StepsPerSeed; step++)
-            {
-                string where = string.Create(CultureInfo.InvariantCulture, $"seed {seed} step {step}");
-                int op = random.Next(3);
-                if (op == 0)
-                {
-                    long elapsed = random.Next(0, 500);
-                    ledger.RecordSuccess(Target, elapsed);
-                    failures = 0;
-                    until = DateTime.MinValue;
-                    if (elapsed > 0)
-                    {
-                        latencies.Add(elapsed);
-                        if (latencies.Count > 5)
-                        {
-                            latencies.RemoveAt(0);
-                        }
-                    }
-
-                    Assert.That(ledger.IsInCooldown(Target), Is.False, where + "：成功後應解除冷卻");
-                    float expectedLatency = latencies.Count == 0 ? 0f : (float)latencies.Sum() / latencies.Count;
-                    Assert.That(ledger.GetAverageLatency(Target), Is.EqualTo(expectedLatency).Within(0.001f), where + "：平均延遲");
-                    continue;
-                }
-
-                bool retryable = op == 1;
-                DateTime before = DateTime.UtcNow;
-                ledger.RecordFailure(Target, retryable);
-                DateTime after = DateTime.UtcNow;
-
-                ledger.IsInCooldown(Target, before, out DateTime actualUntil, out int actualFailures);
-                if (!retryable)
-                {
-                    Assert.That(actualFailures, Is.EqualTo(failures), where + "：不可重試的失敗不計入");
-                    Assert.That(actualUntil, Is.EqualTo(until), where + "：不可重試的失敗不改冷卻");
-                    continue;
-                }
-
-                failures++;
-                double seconds = failures >= 3 ? 60.0 * Math.Pow(2, Math.Min(failures - 3, 4)) : 15.0;
-                Assert.That(actualFailures, Is.EqualTo(failures), where + "：連續失敗次數");
-                Assert.That(actualUntil, Is.GreaterThanOrEqualTo(before.AddSeconds(seconds)), where + "：冷卻下限");
-                Assert.That(actualUntil, Is.LessThanOrEqualTo(Max(until, after.AddSeconds(seconds))), where + "：冷卻上限");
-                Assert.That(actualUntil, Is.GreaterThanOrEqualTo(until), where + "：冷卻不得縮短");
-                until = actualUntil;
-            }
+            RunHealthLedgerSeed(seed, Target);
         }
+    }
+
+    private static void RunHealthLedgerSeed(int seed, string target)
+    {
+        var random = new Random(seed);
+        var ledger = new RimLLMHealthLedger();
+        var model = new HealthLedgerModel();
+
+        for (int step = 0; step < StepsPerSeed; step++)
+        {
+            string where = string.Create(CultureInfo.InvariantCulture, $"seed {seed} step {step}");
+            int op = random.Next(3);
+            if (op == 0)
+            {
+                VerifyHealthSuccess(random, ledger, model, target, where);
+                continue;
+            }
+            VerifyHealthFailure(ledger, model, target, where, op == 1);
+        }
+    }
+
+    private static void VerifyHealthSuccess(
+        Random random, RimLLMHealthLedger ledger, HealthLedgerModel model, string target, string where)
+    {
+        long elapsed = random.Next(0, 500);
+        ledger.RecordSuccess(target, elapsed);
+        model.RecordSuccess(elapsed);
+
+        Assert.That(ledger.IsInCooldown(target), Is.False, where + "：成功後應解除冷卻");
+        Assert.That(ledger.GetAverageLatency(target), Is.EqualTo(model.AverageLatency).Within(0.001f), where + "：平均延遲");
+    }
+
+    private static void VerifyHealthFailure(
+        RimLLMHealthLedger ledger, HealthLedgerModel model, string target, string where, bool retryable)
+    {
+        DateTime before = DateTime.UtcNow;
+        ledger.RecordFailure(target, retryable);
+        DateTime after = DateTime.UtcNow;
+
+        ledger.IsInCooldown(target, before, out DateTime actualUntil, out int actualFailures);
+        if (!retryable)
+        {
+            Assert.That(actualFailures, Is.EqualTo(model.Failures), where + "：不可重試的失敗不計入");
+            Assert.That(actualUntil, Is.EqualTo(model.Until), where + "：不可重試的失敗不改冷卻");
+            return;
+        }
+
+        double seconds = model.RecordRetryableFailure();
+        Assert.That(actualFailures, Is.EqualTo(model.Failures), where + "：連續失敗次數");
+        Assert.That(actualUntil, Is.GreaterThanOrEqualTo(before.AddSeconds(seconds)), where + "：冷卻下限");
+        Assert.That(actualUntil, Is.LessThanOrEqualTo(Max(model.Until, after.AddSeconds(seconds))), where + "：冷卻上限");
+        Assert.That(actualUntil, Is.GreaterThanOrEqualTo(model.Until), where + "：冷卻不得縮短");
+        model.Until = actualUntil;
     }
 
     [Test]
@@ -149,62 +151,94 @@ public class StatefulPropertyTests
         string[] mods = ["mod.a", "mod.b", "mod.c"];
         for (int seed = 0; seed < Seeds; seed++)
         {
-            var random = new Random(seed);
-            int perMod = random.Next(1, 6);
-            var store = new RimLLMThrottleStore(new MockSettings
+            RunThrottleSeed(seed, mods);
+        }
+    }
+
+    private static void RunThrottleSeed(int seed, string[] mods)
+    {
+        var random = new Random(seed);
+        int perMod = random.Next(1, 6);
+        var store = new RimLLMThrottleStore(new MockSettings
+        {
+            MaxRequestsPerWindow = perMod,
+            ThrottlingWindowSeconds = 3600,
+            CoolDownDurationSeconds = 3600,
+        });
+        var model = new ThrottleModel(mods, perMod);
+
+        for (int step = 0; step < StepsPerSeed; step++)
+        {
+            string where = string.Create(CultureInfo.InvariantCulture, $"seed {seed} step {step}");
+            string mod = mods[random.Next(mods.Length)];
+            bool count = random.Next(3) != 0;
+            bool expectThrow = model.AdvanceAndExpectThrottle(mod, count);
+
+            RimLLMException thrown = null;
+            try
             {
-                MaxRequestsPerWindow = perMod,
-                ThrottlingWindowSeconds = 3600,
-                CoolDownDurationSeconds = 3600,
-            });
-            var modCounts = mods.ToDictionary(m => m, _ => 0);
-            var modCooling = new HashSet<string>();
-            int globalCount = 0;
-            bool globalCooling = false;
-
-            for (int step = 0; step < StepsPerSeed; step++)
-            {
-                string where = string.Create(CultureInfo.InvariantCulture, $"seed {seed} step {step}");
-                string mod = mods[random.Next(mods.Length)];
-                bool count = random.Next(3) != 0;
-
-                bool expectThrow;
-                if (modCooling.Contains(mod) || globalCooling)
-                {
-                    expectThrow = true;
-                }
-                else if (globalCount >= perMod * 10)
-                {
-                    globalCooling = true;
-                    expectThrow = true;
-                }
-                else
-                {
-                    globalCount++;
-                    expectThrow = false;
-                    if (count && ++modCounts[mod] > perMod)
-                    {
-                        modCooling.Add(mod);
-                        expectThrow = true;
-                    }
-                }
-
-                RimLLMException thrown = null;
-                try
-                {
-                    store.CheckAntiAbuse(mod, count);
-                }
-                catch (RimLLMException ex)
-                {
-                    thrown = ex;
-                }
-
-                Assert.That(thrown != null, Is.EqualTo(expectThrow), where + "：" + mod + " count=" + count);
-                if (thrown != null)
-                {
-                    Assert.That(thrown.Error, Is.EqualTo(LLMError.RateLimit), where);
-                }
+                store.CheckAntiAbuse(mod, count);
             }
+            catch (RimLLMException ex)
+            {
+                thrown = ex;
+            }
+
+            Assert.That(thrown != null, Is.EqualTo(expectThrow), where + "：" + mod + " count=" + count);
+            if (thrown != null)
+            {
+                Assert.That(thrown.Error, Is.EqualTo(LLMError.RateLimit), where);
+            }
+        }
+    }
+
+    private sealed class HealthLedgerModel
+    {
+        private readonly List<long> _latencies = [];
+
+        public int Failures { get; private set; }
+        public DateTime Until { get; set; } = DateTime.MinValue;
+        public float AverageLatency => _latencies.Count == 0 ? 0f : (float)_latencies.Sum() / _latencies.Count;
+
+        public void RecordSuccess(long elapsed)
+        {
+            Failures = 0;
+            Until = DateTime.MinValue;
+            if (elapsed <= 0) return;
+
+            _latencies.Add(elapsed);
+            if (_latencies.Count > 5) _latencies.RemoveAt(0);
+        }
+
+        public double RecordRetryableFailure()
+        {
+            Failures++;
+            return Failures >= 3 ? 60.0 * Math.Pow(2, Math.Min(Failures - 3, 4)) : 15.0;
+        }
+    }
+
+    private sealed class ThrottleModel(string[] mods, int perMod)
+    {
+        private readonly Dictionary<string, int> _modCounts = mods.ToDictionary(m => m, _ => 0);
+        private readonly HashSet<string> _modCooling = [];
+        private int _globalCount;
+        private bool _globalCooling;
+
+        public bool AdvanceAndExpectThrottle(string mod, bool count)
+        {
+            if (_modCooling.Contains(mod) || _globalCooling) return true;
+            if (_globalCount >= perMod * 10)
+            {
+                _globalCooling = true;
+                return true;
+            }
+            _globalCount++;
+            if (count && ++_modCounts[mod] > perMod)
+            {
+                _modCooling.Add(mod);
+                return true;
+            }
+            return false;
         }
     }
 
