@@ -339,6 +339,7 @@ internal static class DebugSettingsDrawer
             sb.AppendLine(CultureInfo.InvariantCulture, $"Device ID: {maskedDeviceId}");
             sb.AppendLine(CultureInfo.InvariantCulture, $"Max Concurrent Requests Setting: {Settings.MaxConcurrentRequests}");
             sb.AppendLine(CultureInfo.InvariantCulture, $"Timeout Setting: {Settings.ApiTimeout}s");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"Non-streaming Timeout Setting: {Settings.NonStreamingTimeout}s");
             sb.AppendLine(CultureInfo.InvariantCulture, $"Max Retries Setting: {Settings.MaxRetries}");
             sb.AppendLine(CultureInfo.InvariantCulture, $"Retry Delay Setting: {Settings.RetryDelay}s");
             sb.AppendLine(CultureInfo.InvariantCulture, $"Detailed Logging: {Settings.DetailedLogging}");

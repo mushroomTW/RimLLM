@@ -81,6 +81,9 @@
 *REMOVED*static readonly RimLLM.Mod.RimLLMUIStyle.SelectionFill -> UnityEngine.Color
 RimLLM.IRimLLMSettings.GetMaxOutputTokens(string! providerId, string! modelName) -> int?
 RimLLM.IRimLLMSettings.IsReasoningEffortDisabled(string! providerId, string! modelName, Microsoft.Extensions.AI.ReasoningEffort effort) -> bool
+RimLLM.IRimLLMSettings.NonStreamingTimeout.get -> float
+RimLLM.Mod.RimLLMSettings.NonStreamingTimeout.get -> float
+RimLLM.Mod.RimLLMSettings.NonStreamingTimeout.set -> void
 RimLLM.IRimLLMSettings.TotalCacheWriteTokens.get -> long
 RimLLM.IRimLLMSettings.TotalCacheWriteTokens.set -> void
 RimLLM.IRimLLMSettings.TotalCachedPromptTokens.get -> long

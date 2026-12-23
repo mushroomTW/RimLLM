@@ -13,7 +13,7 @@ internal static class GlobalConfigDrawer
 
     public static float GetHeight(float width)
     {
-        return 560f;
+        return 630f;
     }
 
     private const float LowTimeoutWarningThresholdSeconds = 15f;
@@ -23,6 +23,7 @@ internal static class GlobalConfigDrawer
         DrawResetRow(listing);
 
         float prevTimeout = Settings.ApiTimeout;
+        float prevNonStreamingTimeout = Settings.NonStreamingTimeout;
         int prevRetries = Settings.MaxRetries;
         float prevDelay = Settings.RetryDelay;
         int prevMaxConcurrent = Settings.MaxConcurrentRequests;
@@ -36,6 +37,10 @@ internal static class GlobalConfigDrawer
         {
             RimLLMUIStyle.DrawWarningBanner(listing, "RimLLM_LowTimeoutWarn".Translate());
         }
+
+        listing.Label("RimLLM_NonStreamingTimeoutLabel".Translate(Mathf.RoundToInt(Settings.NonStreamingTimeout)));
+        Settings.NonStreamingTimeout = listing.Slider(Settings.NonStreamingTimeout, ApiTimeouts.MinNonStreamingSeconds, ApiTimeouts.MaxNonStreamingSeconds);
+        RimLLMUIStyle.DrawHint(listing, "RimLLM_NonStreamingTimeoutHint".Translate());
 
         listing.Label("RimLLM_MaxRetriesLabel".Translate(Settings.MaxRetries));
         float retriesVal = listing.Slider((float)Settings.MaxRetries, 0f, 10f);
@@ -64,6 +69,7 @@ internal static class GlobalConfigDrawer
         listing.Gap(6f);
 
         bool changed = Math.Abs(prevTimeout - Settings.ApiTimeout) > 0.001f ||
+            Math.Abs(prevNonStreamingTimeout - Settings.NonStreamingTimeout) > 0.001f ||
             prevRetries != Settings.MaxRetries ||
             Math.Abs(prevDelay - Settings.RetryDelay) > 0.001f ||
             prevMaxConcurrent != Settings.MaxConcurrentRequests ||

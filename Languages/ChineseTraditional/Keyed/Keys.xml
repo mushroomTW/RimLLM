@@ -54,6 +54,7 @@
   <RimLLM_MsgModelAdded>已新增 {0} 至 Fallback 鏈！</RimLLM_MsgModelAdded>
   
   <RimLLM_ApiTimeoutLabel>API 逾時時間: {0} 秒</RimLLM_ApiTimeoutLabel>
+  <RimLLM_NonStreamingTimeoutLabel>非串流回覆總時限: {0} 秒</RimLLM_NonStreamingTimeoutLabel>
   <RimLLM_MaxRetriesLabel>單模型最多重試次數: {0} 次</RimLLM_MaxRetriesLabel>
   <RimLLM_RetryDelayLabel>重試間隔: {0} 秒</RimLLM_RetryDelayLabel>
   <RimLLM_EnterApiKey>&lt;color=red&gt;請先輸入 API 金鑰 (Key)&lt;/color&gt;</RimLLM_EnterApiKey>
@@ -364,7 +365,8 @@
   <RimLLM_SetupFailDetail>詳細原因（回報問題時可以附上）：{0}</RimLLM_SetupFailDetail>
   <RimLLM_AdvancedDontTouch>不懂就不要改，預設值就很好。</RimLLM_AdvancedDontTouch>
   <RimLLM_ResetToDefaultsBtn>全部恢復預設</RimLLM_ResetToDefaultsBtn>
-  <RimLLM_ApiTimeoutHint>串流以多久沒收到新內容計算；非串流看不到進度，整次回覆最多等這個值的 3 倍。回覆較長或網路很慢、用本機 AI 時才調高。</RimLLM_ApiTimeoutHint>
+  <RimLLM_ApiTimeoutHint>串流以多久沒收到新內容計算；非串流的整次回覆時間另由下方設定。網路很慢、用本機 AI 時才調高。</RimLLM_ApiTimeoutHint>
+  <RimLLM_NonStreamingTimeoutHint>非串流看不到進度，因此限制整次回覆的總時間。長回覆被切斷時可調高；但連線卡死時也要等這麼久才放棄。</RimLLM_NonStreamingTimeoutHint>
   <RimLLM_MaxRetriesHint>同一個模型失敗時再試幾次，之後才換下一個模型。</RimLLM_MaxRetriesHint>
   <RimLLM_RetryDelayHint>每次重試前先等一下，避免被 AI 公司擋下來。</RimLLM_RetryDelayHint>
   <RimLLM_MaxConcurrentRequestsHint>同時最多送出幾個問題。越大越快，但越容易超過免費額度。</RimLLM_MaxConcurrentRequestsHint>

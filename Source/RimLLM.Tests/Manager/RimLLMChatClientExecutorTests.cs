@@ -9,6 +9,7 @@ using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using RimLLM.Manager;
 using RimLLM.Mod;
+using RimLLM.Providers;
 
 namespace RimLLM.Tests;
 
@@ -27,24 +28,38 @@ public class RimLLMChatClientExecutorTests
     }
 
     [Test]
-    public async Task GenerateAsync_AllowsReplyLongerThanTheIdleTimeout()
+    public async Task NonStreaming_AllowsReplyLongerThanTheIdleTimeout()
     {
-        ChatResponse response = await RimLLMChatClientExecutor.GenerateAsync(DelayedParams(replyAfterMs: 1500, timeoutSeconds: 1f));
+        ChatResponse response = await GetDelayedReplyAsync(replyAfterMs: 1000, apiTimeout: 0.1f, nonStreamingTimeout: 30f);
 
         ClassicAssert.AreEqual("done", response.Text);
     }
 
     [Test]
-    public async Task GenerateAsync_StillTimesOutWhenNoReplyArrives()
+    public async Task NonStreaming_TimesOutAtTheConfiguredTotalLimit()
     {
         RimLLMException ex = await Assert.CatchAsync<RimLLMException>(() =>
-            RimLLMChatClientExecutor.GenerateAsync(DelayedParams(replyAfterMs: 10000, timeoutSeconds: 0.1f)));
+            GetDelayedReplyAsync(replyAfterMs: 10000, apiTimeout: 30f, nonStreamingTimeout: 0.1f));
 
         ClassicAssert.AreEqual(LLMError.Timeout, ex.Error);
     }
 
-    private static GenerationParams DelayedParams(int replyAfterMs, float timeoutSeconds) =>
-        new(new DelayedReplyClient(replyAfterMs), [new ChatMessage(ChatRole.User, "hi")], Options: null, "model", UseNativeSchema: false, "P1", timeoutSeconds, CancellationToken.None);
+    private static async Task<ChatResponse> GetDelayedReplyAsync(int replyAfterMs, float apiTimeout, float nonStreamingTimeout)
+    {
+        var settings = new MockSettings { ApiTimeout = apiTimeout, NonStreamingTimeout = nonStreamingTimeout };
+        using var client = new RimLLMProviderChatClient(new DelayedReplyProvider(replyAfterMs), "model", settings);
+        return await client.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")]);
+    }
+
+    private sealed class DelayedReplyProvider(int replyAfterMs) : ILLMProvider
+    {
+        public string ProviderId => "P1";
+        public bool RequiresApiKey => true;
+        public LLMProviderCapabilities Capabilities { get; } = new();
+        public IChatClient CreateChatClient(string model) => new DelayedReplyClient(replyAfterMs);
+        public Task<TestResult> TestConnectionAsync() => throw new NotSupportedException();
+        public Task<List<string>> FetchAvailableModelsAsync() => throw new NotSupportedException();
+    }
 
     private sealed class DelayedReplyClient(int replyAfterMs) : IChatClient
     {

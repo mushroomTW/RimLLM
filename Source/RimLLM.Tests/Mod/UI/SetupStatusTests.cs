@@ -87,6 +87,7 @@ public class SetupStatusTests
         var settings = new RimLLMSettings
         {
             ApiTimeout = 99f,
+            NonStreamingTimeout = 99f,
             MaxRetries = 9,
             RetryDelay = 9f,
             MaxConcurrentRequests = 9,
@@ -99,6 +100,7 @@ public class SetupStatusTests
         settings.ResetRequestSettingsToDefaults();
 
         ClassicAssert.AreEqual(fresh.ApiTimeout, settings.ApiTimeout);
+        ClassicAssert.AreEqual(fresh.NonStreamingTimeout, settings.NonStreamingTimeout);
         ClassicAssert.AreEqual(fresh.MaxRetries, settings.MaxRetries);
         ClassicAssert.AreEqual(fresh.RetryDelay, settings.RetryDelay);
         ClassicAssert.AreEqual(fresh.MaxConcurrentRequests, settings.MaxConcurrentRequests);

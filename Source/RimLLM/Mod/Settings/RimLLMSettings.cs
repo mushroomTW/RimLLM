@@ -85,12 +85,16 @@ public partial class RimLLMSettings : ModSettings, IRimLLMSettings
 
     // 全域請求配置的預設值；屬性初始值與「恢復預設」按鈕共用，避免兩處各寫一份而漂移。
     internal const float DefaultApiTimeout = ApiTimeouts.DefaultSeconds;
+    internal const float DefaultNonStreamingTimeout = ApiTimeouts.DefaultNonStreamingSeconds;
     internal const int DefaultMaxRetries = 3;
     internal const float DefaultRetryDelay = 3f;
     internal const int DefaultMaxConcurrentRequests = 2;
 
     /// <summary>API 逾時時間（秒）。</summary>
     public float ApiTimeout { get; set; } = DefaultApiTimeout;
+
+    /// <summary>非串流聊天整次回覆的總時限（秒）；串流不受此值限制。</summary>
+    public float NonStreamingTimeout { get; set; } = DefaultNonStreamingTimeout;
 
     /// <summary>單模型最多重試次數。</summary>
     public int MaxRetries { get; set; } = DefaultMaxRetries;
@@ -541,6 +545,7 @@ public partial class RimLLMSettings : ModSettings, IRimLLMSettings
     public void ResetRequestSettingsToDefaults()
     {
         ApiTimeout = DefaultApiTimeout;
+        NonStreamingTimeout = DefaultNonStreamingTimeout;
         MaxRetries = DefaultMaxRetries;
         RetryDelay = DefaultRetryDelay;
         MaxConcurrentRequests = DefaultMaxConcurrentRequests;

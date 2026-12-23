@@ -33,6 +33,7 @@ public partial class RimLLMSettings
         public Dictionary<string, int> ContextWindowOverrides = null!;
         public Dictionary<string, int> DisabledReasoningEfforts = null!;
         public float ApiTimeout;
+        public float NonStreamingTimeout;
         public int MaxRetries;
         public float RetryDelay;
         public bool DetailedLogging;
@@ -76,6 +77,7 @@ public partial class RimLLMSettings
             EnabledProviders = this._enabledProviders,
             ProviderModels = this._providerModels,
             ApiTimeout = this.ApiTimeout,
+            NonStreamingTimeout = this.NonStreamingTimeout,
             MaxRetries = this.MaxRetries,
             RetryDelay = this.RetryDelay,
             ChinaModeProviders = this._chinaModeProviders,
@@ -293,6 +295,7 @@ public partial class RimLLMSettings
     private void ApplyGlobalPolicies(SettingsDto dto)
     {
         this.ApiTimeout = SanitizeApiTimeout(dto.ApiTimeout);
+        this.NonStreamingTimeout = SanitizeNonStreamingTimeout(dto.NonStreamingTimeout);
         this.MaxRetries = dto.MaxRetries < 0 ? 3 : Math.Min(dto.MaxRetries, 20);
         this.RetryDelay = !float.IsFinite(dto.RetryDelay) || dto.RetryDelay < 0f ? 3f : Math.Min(dto.RetryDelay, 120f);
         this.DetailedLogging = dto.DetailedLogging;
@@ -412,6 +415,13 @@ public partial class RimLLMSettings
         return !float.IsFinite(stored) || stored <= 0f
             ? RimLLMSettings.DefaultApiTimeout
             : Math.Clamp(stored, ApiTimeouts.MinSeconds, ApiTimeouts.MaxSeconds);
+    }
+
+    internal static float SanitizeNonStreamingTimeout(float stored)
+    {
+        return !float.IsFinite(stored) || stored <= 0f
+            ? RimLLMSettings.DefaultNonStreamingTimeout
+            : Math.Clamp(stored, ApiTimeouts.MinNonStreamingSeconds, ApiTimeouts.MaxNonStreamingSeconds);
     }
 
     internal static int SanitizeBudgetPolicy(int stored)

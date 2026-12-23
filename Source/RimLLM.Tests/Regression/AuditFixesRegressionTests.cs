@@ -125,6 +125,16 @@ public sealed class AuditFixesRegressionTests
         ClassicAssert.AreEqual(expected, RimLLMSettings.SanitizeApiTimeout(stored));
     }
 
+    [TestCase(450f, 450f)]
+    [TestCase(1f, 30f)]
+    [TestCase(9999f, 600f)]
+    [TestCase(0f, 300f)]
+    [TestCase(float.NaN, 300f)]
+    public void SanitizeNonStreamingTimeout_KeepsUserValueWithinSliderRange(float stored, float expected)
+    {
+        ClassicAssert.AreEqual(expected, RimLLMSettings.SanitizeNonStreamingTimeout(stored));
+    }
+
     [Test]
     public async Task LocalOpenAIEndpoint_StopCancelsInFlightHandler()
     {

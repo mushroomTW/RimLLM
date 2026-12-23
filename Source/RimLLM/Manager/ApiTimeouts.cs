@@ -10,12 +10,16 @@ internal static class ApiTimeouts
     internal const float MaxSeconds = 120f;
 
     // 非串流看不到生成進度，沿用閒置時間會切斷仍在輸出的長回覆；代價是連線真的卡死時也要等這麼久。
-    private const float NonStreamingFactor = 3f;
+    internal const float DefaultNonStreamingSeconds = 300f;
+
+    internal const float MinNonStreamingSeconds = 30f;
+
+    internal const float MaxNonStreamingSeconds = 600f;
 
     /// <summary>非串流聊天整次請求的總時限。</summary>
     internal static float ResolveNonStreaming(float configuredSeconds)
     {
-        return Resolve(configuredSeconds) * NonStreamingFactor;
+        return configuredSeconds > 0f ? configuredSeconds : DefaultNonStreamingSeconds;
     }
 
     internal static float Resolve(float configuredSeconds)

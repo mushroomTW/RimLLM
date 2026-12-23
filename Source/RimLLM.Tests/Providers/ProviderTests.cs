@@ -839,6 +839,7 @@ public class MockSettings : IRimLLMSettings
 {
     public List<string> FallbackChain { get; set; } = [];
     public float ApiTimeout { get; set; } = 30f;
+    public float NonStreamingTimeout { get; set; } = 30f;
     public bool DetailedLogging { get; set; } = true;
     public ReasoningEffort? DefaultReasoningEffort { get; set; } = null;
     public int MaxRetries { get; set; } = 3;

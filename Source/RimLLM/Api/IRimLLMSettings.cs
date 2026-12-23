@@ -19,6 +19,11 @@ public interface IRimLLMSettings
     float ApiTimeout { get; }
 
     /// <summary>
+    /// 非串流聊天整次回覆的總時限 (秒)；串流不受此值限制。
+    /// </summary>
+    float NonStreamingTimeout { get; }
+
+    /// <summary>
     /// 是否啟用詳細日誌輸出。
     /// </summary>
     bool DetailedLogging { get; }

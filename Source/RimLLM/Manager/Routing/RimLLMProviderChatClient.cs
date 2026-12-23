@@ -92,7 +92,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
                         _model,
                         UseNativeSchema: true,
                         _provider.ProviderId,
-                        _settings.ApiTimeout,
+                        _settings.NonStreamingTimeout,
                         cancellationToken) { UsageTracker = _usageTracker, BillsTimeouts = _provider.RequiresApiKey },
                     onUsage: _onUsage).ConfigureAwait(false);
             }
@@ -129,7 +129,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
                 _model,
                 UseNativeSchema: false,
                 _provider.ProviderId,
-                _settings.ApiTimeout,
+                _settings.NonStreamingTimeout,
                 cancellationToken) { UsageTracker = _usageTracker, BillsTimeouts = _provider.RequiresApiKey },
             onUsage: _onUsage).ConfigureAwait(false);
     }

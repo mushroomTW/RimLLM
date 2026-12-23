@@ -54,6 +54,7 @@
   <RimLLM_MsgModelAdded>已新增 {0} 至 Fallback 链！</RimLLM_MsgModelAdded>
   
   <RimLLM_ApiTimeoutLabel>API 超时时间: {0} 秒</RimLLM_ApiTimeoutLabel>
+  <RimLLM_NonStreamingTimeoutLabel>非流式回复总时限: {0} 秒</RimLLM_NonStreamingTimeoutLabel>
   <RimLLM_MaxRetriesLabel>单模型最多重试次数: {0} 次</RimLLM_MaxRetriesLabel>
   <RimLLM_RetryDelayLabel>重试间隔: {0} 秒</RimLLM_RetryDelayLabel>
   <RimLLM_RevealApiKey>显示完整密钥以便编辑。密钥默认遮罩，避免截图或直播时泄漏。</RimLLM_RevealApiKey>
@@ -364,7 +365,8 @@
   <RimLLM_SetupFailDetail>详细原因（反馈问题时可以附上）：{0}</RimLLM_SetupFailDetail>
   <RimLLM_AdvancedDontTouch>不懂就不要改，默认值就很好。</RimLLM_AdvancedDontTouch>
   <RimLLM_ResetToDefaultsBtn>全部恢复默认</RimLLM_ResetToDefaultsBtn>
-  <RimLLM_ApiTimeoutHint>流式以多久没收到新内容计算；非流式看不到进度，整次回复最多等这个值的 3 倍。回复较长或网络很慢、用本地 AI 时才调高。</RimLLM_ApiTimeoutHint>
+  <RimLLM_ApiTimeoutHint>流式以多久没收到新内容计算；非流式的整次回复时间另由下方设置。网络很慢、用本地 AI 时才调高。</RimLLM_ApiTimeoutHint>
+  <RimLLM_NonStreamingTimeoutHint>非流式看不到进度，因此限制整次回复的总时间。长回复被切断时可调高；但连接卡死时也要等这么久才放弃。</RimLLM_NonStreamingTimeoutHint>
   <RimLLM_MaxRetriesHint>同一个模型失败时再试几次，之后才换下一个模型。</RimLLM_MaxRetriesHint>
   <RimLLM_RetryDelayHint>每次重试前先等一下，避免被 AI 公司拦下来。</RimLLM_RetryDelayHint>
   <RimLLM_MaxConcurrentRequestsHint>同时最多发出几个问题。越大越快，但越容易超过免费额度。</RimLLM_MaxConcurrentRequestsHint>

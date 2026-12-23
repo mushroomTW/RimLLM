@@ -36,7 +36,7 @@ internal sealed record GenerationParams(
 internal static class RimLLMChatClientExecutor
 {
     /// <summary>
-    /// 官方 SDK 的 client 本身沒有套用使用者設定的 ApiTimeout，因此在此統一補上，
+    /// 官方 SDK 的 client 本身沒有套用使用者設定的 NonStreamingTimeout，因此在此統一補上，
     /// 使 SDK 路徑與 raw HTTP 路徑的逾時語意一致。
     /// </summary>
     public static async Task<ChatResponse> GenerateAsync(

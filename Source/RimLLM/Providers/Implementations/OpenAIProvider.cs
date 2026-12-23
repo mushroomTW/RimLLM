@@ -106,10 +106,10 @@ public class OpenAIProvider : ILLMProvider
         ProviderId + "@" + (NormalizeEndpoint(Settings.GetEndpoint(ProviderId, DefaultEndpoint)) ?? NormalizeEndpoint(DefaultEndpoint));
 
     /// <summary>
-    /// SDK 的單次請求網路逾時。實際逾時由 ApiTimeout 掌控，
+    /// SDK 的單次請求網路逾時。實際逾時由 ApiTimeout 與 NonStreamingTimeout 掌控，
     /// 這裡只是略高於非串流總時限上限的安全網；SDK 預設的 100 秒會先切斷較長的設定。
     /// </summary>
-    private static readonly TimeSpan SdkNetworkTimeout = TimeSpan.FromSeconds(ApiTimeouts.ResolveNonStreaming(ApiTimeouts.MaxSeconds) + 60f);
+    private static readonly TimeSpan SdkNetworkTimeout = TimeSpan.FromSeconds(ApiTimeouts.MaxNonStreamingSeconds + 60f);
 
     public static IChatClient CreateOpenAiChatClient(string apiKey, string model, string? endpoint = null)
     {
