@@ -81,7 +81,7 @@ internal sealed class OpenAICompatClient
             if (spec.StrictSchema) (options.AdditionalProperties ??= [])["strict"] = true;
 
             ChatResponse response = await Chat.GetResponseAsync(spec.Messages, options, cancellationToken).ConfigureAwait(false);
-            return BuildSuccessJson(response.Text ?? string.Empty, chatProtocol);
+            return BuildSuccessJson(response.Text ?? string.Empty, chatProtocol, truncated: response.FinishReason == ChatFinishReason.Length);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -182,7 +182,7 @@ internal sealed class OpenAICompatClient
     }
 
     /// <summary>合成 OpenAI 風格的成功回應：Chat 為 <c>choices[0].message.content</c>，Responses 為 <c>output[].content[].output_text</c>。</summary>
-    internal static string BuildSuccessJson(string text, bool chatProtocol)
+    internal static string BuildSuccessJson(string text, bool chatProtocol, bool truncated = false)
     {
         if (chatProtocol)
         {
@@ -194,16 +194,16 @@ internal sealed class OpenAICompatClient
                     {
                         ["index"] = 0,
                         ["message"] = new Dictionary<string, object>(StringComparer.Ordinal) { ["role"] = "assistant", ["content"] = text },
-                        ["finish_reason"] = "stop"
+                        ["finish_reason"] = truncated ? "length" : "stop"
                     }
                 }
             });
         }
 
-        return RimLLMJsonHelper.Serialize(new Dictionary<string, object>(StringComparer.Ordinal)
+        var root = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["id"] = ResponseId,
-            ["status"] = "completed",
+            ["status"] = truncated ? "incomplete" : "completed",
             ["output"] = new object[]
             {
                 new Dictionary<string, object>(StringComparer.Ordinal)
@@ -216,7 +216,12 @@ internal sealed class OpenAICompatClient
                     }
                 }
             }
-        });
+        };
+        if (truncated)
+        {
+            root["incomplete_details"] = new Dictionary<string, object>(StringComparer.Ordinal) { ["reason"] = "max_output_tokens" };
+        }
+        return RimLLMJsonHelper.Serialize(root);
     }
 
     /// <summary>合成 OpenAI 風格的錯誤回應；該 Mod 的解析器會讀 <c>error.type</c> 與 <c>error.message</c>。</summary>

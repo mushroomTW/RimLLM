@@ -36,6 +36,7 @@ internal static class LocalOpenAIEndpoint
 
     private const int MaxBodyBytes = 16 * 1024 * 1024;
     private static readonly TimeSpan BodyReadTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan AcceptRetryDelay = TimeSpan.FromMilliseconds(200);
     private static readonly SemaphoreSlim RequestConcurrencyGate = new(32, 32);
     private static readonly string SessionToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
     private static readonly byte[] SessionTokenBytes = Encoding.UTF8.GetBytes(SessionToken);
@@ -140,7 +141,11 @@ internal static class LocalOpenAIEndpoint
                 _listener = listener;
                 _shutdown = shutdown;
                 _port = port;
-                _ = Task.Run(() => AcceptLoopAsync(listener, port, shutdown.Token), CancellationToken.None);
+                // 已接受的連線一定要回應或中止，不能因關閉而略過不跑。
+                _ = Task.Run(() => AcceptLoopAsync(
+                    () => listener.IsListening,
+                    listener.GetContextAsync,
+                    context => _ = Task.Run(() => HandleAsync(context, port, shutdown.Token), CancellationToken.None)), CancellationToken.None);
                 RimLLMLog.Message(string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Local OpenAI-compatible endpoint listening on 127.0.0.1:{port}"));
                 return _port;
             }
@@ -162,21 +167,27 @@ internal static class LocalOpenAIEndpoint
         }
     }
 
-    private static async Task AcceptLoopAsync(HttpListener listener, int port, CancellationToken shutdown)
+    internal static async Task AcceptLoopAsync<T>(Func<bool> isListening, Func<Task<T>> accept, Action<T> dispatch)
     {
-        while (listener.IsListening)
+        bool failing = false;
+        while (isListening())
         {
-            HttpListenerContext context;
+            T context;
             try
             {
-                context = await listener.GetContextAsync().ConfigureAwait(false);
+                context = await accept().ConfigureAwait(false);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return; // 監聽器已關閉
+                if (!isListening()) return;
+                // 監聽器還在：基底位址早已交給各 Mod，這裡結束的話端點就永久失效。
+                if (!failing) RimLLMLog.Warning($"[RimLLM] Local endpoint failed to accept a connection; still listening: {RimLLMLog.SanitizeForLog(ex.Message)}");
+                failing = true;
+                await Task.Delay(AcceptRetryDelay, CancellationToken.None).ConfigureAwait(false);
+                continue;
             }
-            // 已接受的連線一定要回應或中止，不能因關閉而略過不跑。
-            _ = Task.Run(() => HandleAsync(context, port, shutdown), CancellationToken.None);
+            failing = false;
+            dispatch(context);
         }
     }
 
@@ -445,7 +456,17 @@ internal static class LocalOpenAIEndpoint
     /// <summary>把完整回應包成單一事件的 SSE 串流：框架內部以整段結果為單位，不做逐字轉送。</summary>
     private static async Task WriteSseAsync(HttpListenerContext context, string fullJson, bool chat)
     {
-        string text = ExtractText(fullJson, chat);
+        byte[] bytes = Encoding.UTF8.GetBytes(BuildSseBody(fullJson, chat));
+        context.Response.StatusCode = 200;
+        context.Response.ContentType = "text/event-stream";
+        context.Response.ContentLength64 = bytes.Length;
+        await context.Response.OutputStream.WriteAsync(bytes.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+        context.Response.Close();
+    }
+
+    internal static string BuildSseBody(string fullJson, bool chat)
+    {
+        (string text, bool truncated) = ReadResult(fullJson, chat);
         var sb = new StringBuilder();
         if (chat)
         {
@@ -455,7 +476,7 @@ internal static class LocalOpenAIEndpoint
             })).Append("\n\n");
             sb.Append("data: ").Append(JsonSerializer.Serialize(new
             {
-                choices = new[] { new { index = 0, delta = new { }, finish_reason = "stop" } }
+                choices = new[] { new { index = 0, delta = new { }, finish_reason = truncated ? "length" : "stop" } }
             })).Append("\n\n");
             sb.Append("data: [DONE]\n\n");
         }
@@ -466,28 +487,27 @@ internal static class LocalOpenAIEndpoint
                 type = "response.output_text.delta",
                 delta = text
             })).Append("\n\n");
-            // 完成事件附上完整的 Response 物件（含 output），讓從 response.completed 取最終結果的客戶端也拿得到文字。
-            sb.Append("event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":")
+            // 結束事件附上完整的 Response 物件（含 output），讓從結束事件取最終結果的客戶端也拿得到文字。
+            string type = truncated ? "response.incomplete" : "response.completed";
+            sb.Append("event: ").Append(type).Append("\ndata: {\"type\":\"").Append(type).Append("\",\"response\":")
                 .Append(fullJson).Append("}\n\n");
         }
 
-        byte[] bytes = Encoding.UTF8.GetBytes(sb.ToString());
-        context.Response.StatusCode = 200;
-        context.Response.ContentType = "text/event-stream";
-        context.Response.ContentLength64 = bytes.Length;
-        await context.Response.OutputStream.WriteAsync(bytes.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-        context.Response.Close();
+        return sb.ToString();
     }
 
-    private static string ExtractText(string json, bool chat)
+    private static (string Text, bool Truncated) ReadResult(string json, bool chat)
     {
         using JsonDocument doc = JsonDocument.Parse(json);
         JsonElement root = doc.RootElement;
         if (chat)
         {
-            return root.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? string.Empty;
+            JsonElement choice = root.GetProperty("choices")[0];
+            return (choice.GetProperty("message").GetProperty("content").GetString() ?? string.Empty,
+                choice.GetProperty("finish_reason").GetString() == "length");
         }
-        return root.GetProperty("output")[0].GetProperty("content")[0].GetProperty("text").GetString() ?? string.Empty;
+        return (root.GetProperty("output")[0].GetProperty("content")[0].GetProperty("text").GetString() ?? string.Empty,
+            root.GetProperty("status").GetString() == "incomplete");
     }
 
     private static string ModelsBody(string model)

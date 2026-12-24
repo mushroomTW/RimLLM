@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Threading;
 using UnityEngine;
@@ -23,6 +24,13 @@ public class RimLLMDispatcher : MonoBehaviour
     private static RimLLMDispatcher? _instance;
     private static readonly Lock InstanceLock = new();
     private static readonly ConcurrentQueue<QueuedAction> ExecutionQueue = new();
+    /// <summary>
+    /// await 續行另排一列、不受 <see cref="MaxQueuedActions"/> 限制：丟掉一個，等它的人就永遠掛住。
+    /// 數量以進行中的 async 工作為限，不會像一般回呼那樣無界成長。
+    /// </summary>
+    private static readonly ConcurrentQueue<Action> ContinuationQueue = new();
+    /// <summary>已派送、還在 await 的工作與其取消通知。關機後續行不會再跑，要靠它通知等待端。</summary>
+    private static readonly ConcurrentDictionary<object, Action> AwaitingWork = new();
     private static int _queuedCount;
     private static int _droppedCount;
 
@@ -162,6 +170,7 @@ public class RimLLMDispatcher : MonoBehaviour
         Func<System.Threading.Tasks.Task<T>> func,
         System.Threading.Tasks.TaskCompletionSource<T> tcs)
     {
+        AwaitingWork[tcs] = () => tcs.TrySetCanceled();
         try
         {
             T result = await func().ConfigureAwait(true);
@@ -174,6 +183,10 @@ public class RimLLMDispatcher : MonoBehaviour
         catch (Exception ex)
         {
             tcs.TrySetException(ex);
+        }
+        finally
+        {
+            AwaitingWork.TryRemove(tcs, out _);
         }
     }
 
@@ -288,7 +301,7 @@ public class RimLLMDispatcher : MonoBehaviour
     // 時間比較用 ElapsedTicks：ElapsedMilliseconds 在 Windows 上粒度約 15ms，2ms 預算會形同虛設。
     internal static int DrainWithBudget(int maxActions, long budgetMs)
     {
-        if (ExecutionQueue.IsEmpty || maxActions <= 0 || budgetMs <= 0)
+        if ((ExecutionQueue.IsEmpty && ContinuationQueue.IsEmpty) || maxActions <= 0 || budgetMs <= 0)
         {
             return 0;
         }
@@ -311,14 +324,13 @@ public class RimLLMDispatcher : MonoBehaviour
         {
             while (processed < maxActions &&
                    (!checkTime || stopwatch.ElapsedTicks < budgetTicks) &&
-                   ExecutionQueue.TryDequeue(out QueuedAction action))
+                   TryDequeueNext(preferContinuation: processed % 2 == 0, out Action? run))
             {
-                Interlocked.Decrement(ref _queuedCount);
                 processed++;
 
                 try
                 {
-                    action.Run();
+                    run();
                 }
                 catch (Exception ex)
                 {
@@ -337,15 +349,30 @@ public class RimLLMDispatcher : MonoBehaviour
         return processed;
     }
 
+    /// <summary>兩列交替取用：反覆 await 的輪詢續行不能把一般回呼餓死，反之亦然。</summary>
+    private static bool TryDequeueNext(bool preferContinuation, [NotNullWhen(true)] out Action? run)
+    {
+        if (preferContinuation && ContinuationQueue.TryDequeue(out run)) return true;
+        if (ExecutionQueue.TryDequeue(out QueuedAction action))
+        {
+            Interlocked.Decrement(ref _queuedCount);
+            run = action.Run;
+            return true;
+        }
+        return ContinuationQueue.TryDequeue(out run);
+    }
+
     internal static void ResetQueueForTests()
     {
+        ContinuationQueue.Clear();
+        AwaitingWork.Clear();
         while (ExecutionQueue.TryDequeue(out _))
         {
             // 只需出列。
         }
         Interlocked.Exchange(ref _queuedCount, 0);
         Interlocked.Exchange(ref _droppedCount, 0);
-        _shuttingDown = false;
+        SetShuttingDown(shuttingDown: false);
     }
 
     internal static int QueuedCount => Volatile.Read(ref _queuedCount);
@@ -381,6 +408,8 @@ public class RimLLMDispatcher : MonoBehaviour
             RimLLMLog.Message(string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Dispatcher drained {drained} pending callbacks before shutdown."));
         }
 
+        foreach (Action cancel in AwaitingWork.Values) cancel();
+        AwaitingWork.Clear();
         ReleaseInstance(this);
     }
 
@@ -410,7 +439,15 @@ public class RimLLMDispatcher : MonoBehaviour
     {
         public override void Post(SendOrPostCallback d, object? state)
         {
-            EnqueueOnMainThread(() => d(state));
+            if (_shuttingDown) return;
+
+            if (_hasPump)
+            {
+                ContinuationQueue.Enqueue(() => d(state));
+                return;
+            }
+
+            d(state);
         }
     }
 }

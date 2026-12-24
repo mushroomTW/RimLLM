@@ -239,6 +239,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
 
             return System.Threading.Tasks.Task.Run(async () =>
             {
+                var output = new FirstOutputBuffer(writer);
                 try
                 {
                     using IChatClient client = _client._provider.CreateChatClient(_client._model);
@@ -264,7 +265,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
                             {
                                 MarkToolsStripped(update.AdditionalProperties ??= []);
                             }
-                            await writer.WriteAsync(update, cancellationToken).ConfigureAwait(false);
+                            await output.WriteAsync(update, cancellationToken).ConfigureAwait(false);
                         },
                         onUsage: _client._onUsage).ConfigureAwait(false);
 
@@ -276,6 +277,41 @@ internal sealed class RimLLMProviderChatClient : IChatClient
                 }
             }, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// 留住第一個有內容的 update 之前的中繼 update。FailoverChatClient 只要收到任何 update 就不再換手，
+    /// 而 Responses API 一開始就送 response.created；先留著，這段期間失敗才仍能重試或備援。
+    /// </summary>
+    private sealed class FirstOutputBuffer(System.Threading.Channels.ChannelWriter<ChatResponseUpdate> writer)
+    {
+        private readonly List<ChatResponseUpdate> _held = [];
+        private bool _started;
+
+        public async ValueTask WriteAsync(ChatResponseUpdate update, CancellationToken cancellationToken)
+        {
+            _started = _started || update.Contents.Any(IsOutput);
+            if (!_started)
+            {
+                _held.Add(update);
+                return;
+            }
+
+            foreach (ChatResponseUpdate held in _held)
+            {
+                await writer.WriteAsync(held, cancellationToken).ConfigureAwait(false);
+            }
+            _held.Clear();
+            await writer.WriteAsync(update, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static bool IsOutput(AIContent content) => content switch
+        {
+            TextContent text => !string.IsNullOrEmpty(text.Text),
+            TextReasoningContent reasoning => !string.IsNullOrEmpty(reasoning.Text),
+            UsageContent => false,
+            _ => true
+        };
     }
 
     /// <summary>

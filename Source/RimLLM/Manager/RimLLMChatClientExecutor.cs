@@ -73,7 +73,7 @@ internal static class RimLLMChatClientExecutor
         {
             // 逾時只是本地放棄等待，服務端多半已收下並計費輸入；不記的話反覆逾時能無聲突破每日預算。
             if (p.BillsTimeouts) RecordUsage(p, builtMessages, usage: null, 0, onUsage);
-            throw new RimLLMException(LLMError.Timeout, string.Create(CultureInfo.InvariantCulture, $"{providerId} request timed out after {resolvedTimeout} seconds."), ex);
+            throw new RimLLMException(LLMError.Timeout, string.Create(CultureInfo.InvariantCulture, $"{providerId} request timed out after {resolvedTimeout} seconds."), ex) { IsTotalTimeout = true };
         }
 
         // 回應原樣交還。ResponseId、CreatedAt、ConversationId、RawRepresentation 這些

@@ -60,7 +60,11 @@ public partial class RimLLMSettings
         public Dictionary<string, string> EncryptedDecisionApiKeys = null!;
         public List<string> EmbeddingFallbackChain = null!;
         public List<string> DecisionFallbackChain = null!;
+        public string? UnreadableSettings;
     }
+
+    /// <summary>解析失敗的設定原文，隨設定一起存檔，讓其中的金鑰密文等資料仍可手動救回；重設全部設定時清掉。</summary>
+    private string? _unreadableSettingsJson;
 
     internal string BuildSettingsJson()
     {
@@ -110,7 +114,8 @@ public partial class RimLLMSettings
             DecisionEndpoints = new Dictionary<string, string>(this._decisionEndpoints, StringComparer.Ordinal),
             EncryptedDecisionApiKeys = encryptedDecisionKeys,
             EmbeddingFallbackChain = this.EmbeddingFallbackChain,
-            DecisionFallbackChain = this.DecisionFallbackChain
+            DecisionFallbackChain = this.DecisionFallbackChain,
+            UnreadableSettings = _unreadableSettingsJson
         };
 
         return RimLLMJsonHelper.Serialize(dto);
@@ -168,11 +173,13 @@ public partial class RimLLMSettings
             if (dto != null)
             {
                 ApplySettingsDto(dto);
+                _unreadableSettingsJson = dto.UnreadableSettings;
             }
         }
         catch (Exception ex)
         {
-            RimLLMLog.Error($"[RimLLM] Failed to load settings: {ex.Message}");
+            _unreadableSettingsJson = jsonStr;
+            RimLLMLog.Error($"[RimLLM] Failed to load settings; the original text is kept in the settings file under UnreadableSettings: {ex.Message}");
         }
     }
 

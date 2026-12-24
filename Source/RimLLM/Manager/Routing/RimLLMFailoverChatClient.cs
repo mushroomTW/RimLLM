@@ -256,9 +256,10 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
         var candidate = state.Current;
         bool retryable = RimLLMFallbackPipeline.IsRetryableException(state.LastException);
         bool waitTooLong = RimLLMFallbackPipeline.ExceedsRetryAfterLimit(state.LastException);
+        bool totalTimeout = state.LastException is RimLLMException { IsTotalTimeout: true };
         int maxRetries = _settings.MaxRetries;
 
-        if (retryable && !waitTooLong && state.AttemptOnCurrent < maxRetries)
+        if (retryable && !waitTooLong && !totalTimeout && state.AttemptOnCurrent < maxRetries)
         {
             float delay = RimLLMFallbackPipeline.ResolveRetryDelay(
                 _settings.RetryDelay, state.AttemptOnCurrent, state.LastException);
@@ -290,9 +291,13 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
         {
             if (RimLLMLog.Enabled)
             {
-                RimLLMLog.Warning(waitTooLong
-                    ? $"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) asked to wait longer than the retry limit. Fallbacking to the next entry."
-                    : string.Create(CultureInfo.InvariantCulture, $"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) reached maximum retries ({maxRetries}). Fallbacking to the next entry."));
+                string reason = (waitTooLong, totalTimeout) switch
+                {
+                    (true, _) => "asked to wait longer than the retry limit",
+                    (_, true) => "used up the non-streaming time limit",
+                    _ => string.Create(CultureInfo.InvariantCulture, $"reached maximum retries ({maxRetries})")
+                };
+                RimLLMLog.Warning($"[RimLLM] Provider {candidate.ProviderId} (Model: {candidate.ModelName}) {reason}. Fallbacking to the next entry.");
             }
         }
 

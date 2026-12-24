@@ -24,6 +24,8 @@ public class RimLLMTelemetryStore
 
     private readonly System.Threading.Lock _ioLock = new();
     private string? _undecryptableEncryptedChatHistory;
+    /// <summary>磁碟上最近一份歷史密文，加密失敗時沿用。</summary>
+    private string? _lastEncryptedChatHistory;
     private bool _preserveBackupOnSave;
 
     private readonly System.Threading.Lock _saveQueueLock = new();
@@ -111,6 +113,7 @@ public class RimLLMTelemetryStore
             }
 
             _undecryptableEncryptedChatHistory = null;
+            _lastEncryptedChatHistory = null;
             _preserveBackupOnSave = false;
             MarkDirty();
         }
@@ -205,6 +208,7 @@ public class RimLLMTelemetryStore
         DailyAccumulatedTokens = source.DailyAccumulatedTokens;
         DailyBudgetResetDate = source.DailyBudgetResetDate;
         _undecryptableEncryptedChatHistory = source._undecryptableEncryptedChatHistory;
+        _lastEncryptedChatHistory = source._lastEncryptedChatHistory;
         _preserveBackupOnSave = source._preserveBackupOnSave;
     }
 
@@ -218,6 +222,7 @@ public class RimLLMTelemetryStore
             if (dto == null) return false;
 
             ChatHistory = ReadChatHistory(dto, out _undecryptableEncryptedChatHistory);
+            _lastEncryptedChatHistory = dto.EncryptedChatHistory;
             TrimChatHistory();
             RequestLogs = dto.RequestLogs ?? [];
             if (RequestLogs.Count > RimLLMUsageTracker.MaxRetainedLogs)
@@ -337,11 +342,14 @@ public class RimLLMTelemetryStore
             {
                 long snapshotVersion = Interlocked.Read(ref _dirtyVersion);
                 List<string> chatSnapshot = SnapshotAndTrimChatHistory();
-                var dto = BuildSaveDto(chatSnapshot);
+                bool chatEncrypted = TryBuildEncryptedChatHistory(chatSnapshot, out string? encryptedChat);
+                var dto = BuildSaveDto(encryptedChat);
                 WriteTempFileRestricted(tempPath, RimLLMJsonHelper.Serialize(dto));
                 ReplaceAtomically(tempPath, path, _preserveBackupOnSave ? null : backupPath);
 
-                MarkSaved(snapshotVersion, hadChatSnapshot: chatSnapshot.Count > 0);
+                _lastEncryptedChatHistory = encryptedChat;
+                // 歷史沒寫出去就維持未存檔狀態，由關閉時的 flush 再試。
+                if (chatEncrypted) MarkSaved(snapshotVersion, hadChatSnapshot: chatSnapshot.Count > 0);
             }
             catch (Exception ex)
             {
@@ -385,12 +393,12 @@ public class RimLLMTelemetryStore
         stream.Flush(flushToDisk: true);
     }
 
-    private TelemetryDto BuildSaveDto(List<string> chatSnapshot)
+    private TelemetryDto BuildSaveDto(string? encryptedChatHistory)
     {
         List<RimLLMManager.RequestLogEntry> logsSnapshot = RequestLogs != null ? [.. RequestLogs] : [];
         return new TelemetryDto
         {
-            EncryptedChatHistory = BuildEncryptedChatHistory(chatSnapshot),
+            EncryptedChatHistory = encryptedChatHistory,
             RequestLogs = logsSnapshot,
             TotalPromptTokens = TotalPromptTokens,
             TotalCompletionTokens = TotalCompletionTokens,
@@ -404,16 +412,27 @@ public class RimLLMTelemetryStore
         };
     }
 
-    /// <summary>產生要寫出的加密歷史；歷史為空時沿用先前解不開的密文，不可用 null 覆寫。</summary>
-    private string? BuildEncryptedChatHistory(List<string> chatSnapshot)
+    /// <summary>
+    /// 產生要寫出的加密歷史；歷史為空時沿用先前解不開的密文，不可用 null 覆寫。
+    /// 加密失敗時沿用上一份密文並回傳 false：每日預算計數在同一個檔案，不能跟著存不下來。
+    /// </summary>
+    private bool TryBuildEncryptedChatHistory(List<string> chatSnapshot, out string? encrypted)
     {
-        if (chatSnapshot.Count > 0)
-        {
-            return EncryptionUtility.Encrypt(RimLLMJsonHelper.Serialize(chatSnapshot));
-        }
-
         // 解密失敗時不能以 null 覆寫原始歷史；若使用者新增內容，新密文則優先。
-        return _undecryptableEncryptedChatHistory;
+        encrypted = _undecryptableEncryptedChatHistory;
+        if (chatSnapshot.Count == 0) return true;
+
+        try
+        {
+            encrypted = EncryptionUtility.Encrypt(RimLLMJsonHelper.Serialize(chatSnapshot));
+            return true;
+        }
+        catch (RimLLMException ex)
+        {
+            RimLLMLog.Warning($"[RimLLM] Chat history could not be encrypted and was not saved; other telemetry was saved. Reason: {ex.Message}");
+            encrypted = _lastEncryptedChatHistory;
+            return false;
+        }
     }
 
     private void MarkSaved(long snapshotVersion, bool hadChatSnapshot)

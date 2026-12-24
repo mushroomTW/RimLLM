@@ -55,6 +55,9 @@ public class RimLLMException : Exception
     /// </summary>
     public bool IsBalanceExhausted { get; set; }
 
+    /// <summary>非串流請求等滿了整次總時限。再試同一個候選只會再等一次同樣久，因此直接換手。</summary>
+    internal bool IsTotalTimeout { get; init; }
+
     /// <summary>未截斷的原始錯誤偵測文字，供轉接層在顯示訊息被截斷至 300 字元後仍能做恢復判斷。</summary>
     internal string? RawDetectionText { get; set; }
 
