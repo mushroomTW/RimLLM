@@ -22,7 +22,7 @@ internal static class RimLLMSettingsUI
     private static string activeMainCategory = HomePageId;
 
     /// <summary>「進階設定」群組是否展開。預設折疊，讓新玩家只看到三個常用項目。</summary>
-    private static bool _advancedExpanded;
+    private static bool _advancedExpanded = true;
 
     private const float CategoryButtonHeight = 32f;
     private const float HomeButtonHeight = 46f;
