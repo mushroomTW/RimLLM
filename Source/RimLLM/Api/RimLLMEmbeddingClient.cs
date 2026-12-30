@@ -38,9 +38,7 @@ internal sealed class RimLLMEmbeddingClient : IEmbeddingGenerator<string, Embedd
             return new GeneratedEmbeddings<Embedding<float>>();
         }
 
-        _manager.UsageTracker.RecordCaller(_modId);
-        _manager.CheckAntiAbuseForMod(_modId);
-        RimLLMAppAttribution.Current = _attribution;
+        _manager.BeginServiceRequest(_modId, _attribution);
 
         long estimatedTokens = EstimateTotalTokens(inputValues);
 
@@ -64,7 +62,7 @@ internal sealed class RimLLMEmbeddingClient : IEmbeddingGenerator<string, Embedd
         long estimatedTokens = 0;
         foreach (string value in values)
         {
-            estimatedTokens = SaturatingMath.Add(estimatedTokens, RimLLMChatClientExecutor.EstimateTokens(value));
+            estimatedTokens = SaturatingMath.Add(estimatedTokens, TokenEstimator.EstimateTokens(value));
         }
         return estimatedTokens;
     }

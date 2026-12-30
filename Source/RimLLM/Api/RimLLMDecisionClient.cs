@@ -46,9 +46,7 @@ public sealed class RimLLMDecisionClient
         if (string.IsNullOrWhiteSpace(state)) throw new ArgumentNullException(nameof(state));
         ArgumentNullException.ThrowIfNull(plan);
 
-        _manager.UsageTracker.RecordCaller(_modId);
-        _manager.CheckAntiAbuseForMod(_modId);
-        RimLLMAppAttribution.Current = _attribution;
+        _manager.BeginServiceRequest(_modId, _attribution);
         using RimLLMUsageTracker.BudgetReservation reservation = ReserveBudget(state, plan);
         DecisionEvaluation evaluation = await _manager.DecisionService
             .EvaluateDetailedAsync(state, plan, model, cancellationToken)
@@ -76,9 +74,7 @@ public sealed class RimLLMDecisionClient
         if (string.IsNullOrWhiteSpace(state)) throw new ArgumentNullException(nameof(state));
         ArgumentNullException.ThrowIfNull(plan);
 
-        _manager.UsageTracker.RecordCaller(_modId);
-        _manager.CheckAntiAbuseForMod(_modId);
-        RimLLMAppAttribution.Current = _attribution;
+        _manager.BeginServiceRequest(_modId, _attribution);
         using RimLLMUsageTracker.BudgetReservation reservation = ReserveBudget(state, plan);
         DecisionEvaluation evaluation = await _manager.DecisionService
             .EvaluateWithProviderDetailedAsync(state, plan, providerId ?? string.Empty, model, cancellationToken)
@@ -97,9 +93,7 @@ public sealed class RimLLMDecisionClient
         [AllowNull] string providerId,
         CancellationToken cancellationToken = default)
     {
-        _manager.UsageTracker.RecordCaller(_modId);
-        _manager.CheckAntiAbuseForMod(_modId);
-        RimLLMAppAttribution.Current = _attribution;
+        _manager.BeginServiceRequest(_modId, _attribution);
 
         return await _manager.DecisionService
             .FetchDecisionModelsAsync(providerId ?? string.Empty, cancellationToken)
@@ -109,7 +103,7 @@ public sealed class RimLLMDecisionClient
 
     private RimLLMUsageTracker.BudgetReservation ReserveBudget(string state, QuestionSet plan)
     {
-        long estimate = RimLLMChatClientExecutor.EstimateTokens(state ?? string.Empty);
+        long estimate = TokenEstimator.EstimateTokens(state ?? string.Empty);
         if (plan != null)
         {
             long planEstimate = EncodedQuestionsLength(plan);

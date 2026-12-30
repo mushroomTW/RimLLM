@@ -72,17 +72,17 @@ public class EmbeddingSettingsTests
     public void TestEmbeddingEndpointsResolution()
     {
         ClassicAssert.AreEqual("https://generativelanguage.googleapis.com/v1beta/openai",
-            RimLLMEmbeddingService.ResolveDefaultEndpoint("Google"));
+            EmbeddingConnection.ResolveDefaultEndpoint("Google"));
         ClassicAssert.AreEqual("https://api.openai.com/v1",
-            RimLLMEmbeddingService.ResolveDefaultEndpoint("OpenAI"));
+            EmbeddingConnection.ResolveDefaultEndpoint("OpenAI"));
         ClassicAssert.AreEqual("http://localhost:11434/v1",
-            RimLLMEmbeddingService.ResolveDefaultEndpoint("LocalAPI_Ollama"));
+            EmbeddingConnection.ResolveDefaultEndpoint("LocalAPI_Ollama"));
         ClassicAssert.AreEqual("http://localhost:1234/v1",
-            RimLLMEmbeddingService.ResolveDefaultEndpoint("LocalAPI_OpenAI"));
+            EmbeddingConnection.ResolveDefaultEndpoint("LocalAPI_OpenAI"));
 
         Assert.Throws<RimLLMException>(() =>
         {
-            RimLLMEmbeddingService.ResolveDefaultEndpoint("UnknownProvider");
+            EmbeddingConnection.ResolveDefaultEndpoint("UnknownProvider");
         });
     }
 

@@ -18,7 +18,7 @@ internal static class EmbeddingSettingsDrawer
 
     private const string ProviderGoogle = "Google";
     private const string ProviderOpenAI = "OpenAI";
-    private const string ProviderOpenRouter = RimLLMEmbeddingService.OpenRouterProvider;
+    private const string ProviderOpenRouter = EmbeddingConnection.OpenRouterProvider;
     private const string ProviderOllama = "LocalAPI_Ollama";
     private const string ProviderLocalOpenAI = "LocalAPI_OpenAI";
     private const string ColorTagOpen = "<color=";

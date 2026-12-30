@@ -248,8 +248,8 @@ internal static partial class ChatTestDrawer
 
         if (!hasExact || totalTokens <= 0)
         {
-            promptTokens = RimLLMChatClientExecutor.EstimateTokens(userPrompt);
-            completionTokens = RimLLMChatClientExecutor.EstimateTokens(fullReply);
+            promptTokens = TokenEstimator.EstimateTokens(userPrompt);
+            completionTokens = TokenEstimator.EstimateTokens(fullReply);
             totalTokens = promptTokens + completionTokens;
             hasExact = false;
         }

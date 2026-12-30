@@ -119,7 +119,7 @@ public partial class RimLLMSettings : ModSettings, IRimLLMSettings
         get => _telemetry.ChatHistory;
         set => _telemetry.ChatHistory = value ?? [];
     }
-    public List<RimLLMManager.RequestLogEntry> RequestLogs
+    public List<RequestLogEntry> RequestLogs
     {
         get => _telemetry.RequestLogs;
         set => _telemetry.RequestLogs = value ?? [];

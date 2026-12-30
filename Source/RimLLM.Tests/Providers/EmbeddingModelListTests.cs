@@ -18,17 +18,17 @@ public class EmbeddingModelListTests
     [Test]
     public void EmbeddingLookingNamesAreRecognised()
     {
-        ClassicAssert.IsTrue(RimLLMEmbeddingService.LooksLikeEmbeddingModel("text-embedding-004"));
-        ClassicAssert.IsTrue(RimLLMEmbeddingService.LooksLikeEmbeddingModel("nomic-embed-text"));
-        ClassicAssert.IsTrue(RimLLMEmbeddingService.LooksLikeEmbeddingModel("bge-m3"));
-        ClassicAssert.IsTrue(RimLLMEmbeddingService.LooksLikeEmbeddingModel("mxbai-embed-large"));
+        ClassicAssert.IsTrue(EmbeddingModelCatalog.LooksLikeEmbeddingModel("text-embedding-004"));
+        ClassicAssert.IsTrue(EmbeddingModelCatalog.LooksLikeEmbeddingModel("nomic-embed-text"));
+        ClassicAssert.IsTrue(EmbeddingModelCatalog.LooksLikeEmbeddingModel("bge-m3"));
+        ClassicAssert.IsTrue(EmbeddingModelCatalog.LooksLikeEmbeddingModel("mxbai-embed-large"));
     }
 
     [Test]
     public void ChatModelNamesAreNotRecognised()
     {
-        ClassicAssert.IsFalse(RimLLMEmbeddingService.LooksLikeEmbeddingModel("llama3.1:8b"));
-        ClassicAssert.IsFalse(RimLLMEmbeddingService.LooksLikeEmbeddingModel("qwen2.5-coder"));
+        ClassicAssert.IsFalse(EmbeddingModelCatalog.LooksLikeEmbeddingModel("llama3.1:8b"));
+        ClassicAssert.IsFalse(EmbeddingModelCatalog.LooksLikeEmbeddingModel("qwen2.5-coder"));
     }
 
     [Test]
@@ -36,7 +36,7 @@ public class EmbeddingModelListTests
     {
         var input = new List<string> { "llama3.1:8b", "nomic-embed-text", "qwen2.5-coder", "bge-m3" };
 
-        List<string> ordered = RimLLMEmbeddingService.OrderEmbeddingCandidatesFirst(input);
+        List<string> ordered = EmbeddingModelCatalog.OrderEmbeddingCandidatesFirst(input);
 
         ClassicAssert.AreEqual(4, ordered.Count, "本地模型名由使用者自訂，過濾會把合法選項藏起來。");
         ClassicAssert.AreEqual("nomic-embed-text", ordered[0]);
@@ -48,7 +48,7 @@ public class EmbeddingModelListTests
     [Test]
     public void EmptyEntriesAreSkipped()
     {
-        var ordered = RimLLMEmbeddingService.OrderEmbeddingCandidatesFirst(new List<string> { null, "", "bge-m3" });
+        var ordered = EmbeddingModelCatalog.OrderEmbeddingCandidatesFirst(new List<string> { null, "", "bge-m3" });
 
         ClassicAssert.AreEqual(1, ordered.Count);
         ClassicAssert.AreEqual("bge-m3", ordered[0]);
@@ -57,7 +57,7 @@ public class EmbeddingModelListTests
     [Test]
     public void NullInputYieldsEmptyList()
     {
-        ClassicAssert.AreEqual(0, RimLLMEmbeddingService.OrderEmbeddingCandidatesFirst(modelIds: null).Count);
+        ClassicAssert.AreEqual(0, EmbeddingModelCatalog.OrderEmbeddingCandidatesFirst(modelIds: null).Count);
     }
 
     [Test]

@@ -41,14 +41,14 @@ public class OpenRouterDecisionAndEmbeddingTests
         _http = new HttpClient(_handler);
         _originalMessageHandlerFactory = RimLLMDecisionService.MessageHandlerFactory;
         RimLLMDecisionService.MessageHandlerFactory = () => _handler;
-        RimLLMEmbeddingService.TransportOverride = new System.ClientModel.Primitives.HttpClientPipelineTransport(_http);
+        EmbeddingConnection.TransportOverride = new System.ClientModel.Primitives.HttpClientPipelineTransport(_http);
     }
 
     [TearDown]
     public void TearDown()
     {
         RimLLMDecisionService.MessageHandlerFactory = _originalMessageHandlerFactory;
-        RimLLMEmbeddingService.TransportOverride = null;
+        EmbeddingConnection.TransportOverride = null;
         _http.Dispose();
     }
 
@@ -155,7 +155,7 @@ public class OpenRouterDecisionAndEmbeddingTests
     {
         var settings = new MockSettings
         {
-            EmbeddingProvider = RimLLMEmbeddingService.OpenRouterProvider,
+            EmbeddingProvider = EmbeddingConnection.OpenRouterProvider,
             EmbeddingModel = "openai/text-embedding-3-small",
             EmbeddingApiKey = "sk-or-test"
         };
@@ -176,7 +176,7 @@ public class OpenRouterDecisionAndEmbeddingTests
     {
         var settings = new MockSettings();
         RimLLMEmbeddingModelList list = await NewManager(settings).EmbeddingService
-            .FetchAvailableModelsAsync(RimLLMEmbeddingService.OpenRouterProvider, endpoint: null, "sk-or-test");
+            .FetchAvailableModelsAsync(EmbeddingConnection.OpenRouterProvider, endpoint: null, "sk-or-test");
 
         ClassicAssert.AreEqual("https://openrouter.ai/api/v1/embeddings/models", _handler.Requests[0].Uri.ToString());
         ClassicAssert.IsTrue(list.Filtered);
@@ -187,8 +187,8 @@ public class OpenRouterDecisionAndEmbeddingTests
     public void Embedding_OpenRouterInheritsTheChatKey()
     {
         ClassicAssert.AreEqual(ProviderIds.OpenRouter,
-            RimLLMEmbeddingService.GetMainProviderIdForEmbedding(RimLLMEmbeddingService.OpenRouterProvider));
-        ClassicAssert.AreEqual(RimLLMEmbeddingService.OpenRouterProvider,
+            RimLLMEmbeddingService.GetMainProviderIdForEmbedding(EmbeddingConnection.OpenRouterProvider));
+        ClassicAssert.AreEqual(EmbeddingConnection.OpenRouterProvider,
             SetupStatus.OneClickEmbeddingProviderFor(ProviderIds.OpenRouter));
     }
 

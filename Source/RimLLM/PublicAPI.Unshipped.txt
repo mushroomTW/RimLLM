@@ -119,3 +119,55 @@ static readonly RimLLM.Mod.RimLLMUIStyle.Gold -> UnityEngine.Color
 static readonly RimLLM.Mod.RimLLMUIStyle.PanelBorder -> UnityEngine.Color
 static readonly RimLLM.Mod.RimLLMUIStyle.PanelFill -> UnityEngine.Color
 static readonly RimLLM.Mod.RimLLMUIStyle.SelectedFill -> UnityEngine.Color
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.CompletionTokens.get -> int
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.CompletionTokens.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.LatencyMs.get -> long
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.LatencyMs.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.PromptTokens.get -> int
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.PromptTokens.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.RequestLogEntry() -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Success.get -> bool
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Success.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Timestamp.get -> System.DateTime
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Timestamp.set -> void
+*REMOVED*RimLLM.IRimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.ErrorMessage.get -> string?
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.ErrorMessage.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.ModId.get -> string?
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.ModId.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Model.get -> string?
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Model.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Provider.get -> string?
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogEntry.Provider.set -> void
+*REMOVED*RimLLM.Manager.RimLLMManager.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+*REMOVED*RimLLM.Manager.RimLLMUsageTracker.RecordLog(RimLLM.Manager.RimLLMManager.RequestLogEntry! entry) -> void
+*REMOVED*RimLLM.Manager.RimLLMUsageTracker.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+*REMOVED*RimLLM.Mod.RimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+*REMOVED*RimLLM.Mod.RimLLMTelemetryStore.RequestLogs.get -> System.Collections.Generic.List<RimLLM.Manager.RimLLMManager.RequestLogEntry!>!
+RimLLM.RequestLogEntry
+RimLLM.RequestLogEntry.CompletionTokens.get -> int
+RimLLM.RequestLogEntry.CompletionTokens.set -> void
+RimLLM.RequestLogEntry.LatencyMs.get -> long
+RimLLM.RequestLogEntry.LatencyMs.set -> void
+RimLLM.RequestLogEntry.PromptTokens.get -> int
+RimLLM.RequestLogEntry.PromptTokens.set -> void
+RimLLM.RequestLogEntry.RequestLogEntry() -> void
+RimLLM.RequestLogEntry.Success.get -> bool
+RimLLM.RequestLogEntry.Success.set -> void
+RimLLM.RequestLogEntry.Timestamp.get -> System.DateTime
+RimLLM.RequestLogEntry.Timestamp.set -> void
+RimLLM.IRimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.RequestLogEntry!>!
+RimLLM.RequestLogEntry.ErrorMessage.get -> string?
+RimLLM.RequestLogEntry.ErrorMessage.set -> void
+RimLLM.RequestLogEntry.ModId.get -> string?
+RimLLM.RequestLogEntry.ModId.set -> void
+RimLLM.RequestLogEntry.Model.get -> string?
+RimLLM.RequestLogEntry.Model.set -> void
+RimLLM.RequestLogEntry.Provider.get -> string?
+RimLLM.RequestLogEntry.Provider.set -> void
+RimLLM.Manager.RimLLMManager.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.RequestLogEntry!>!
+RimLLM.Manager.RimLLMUsageTracker.RecordLog(RimLLM.RequestLogEntry! entry) -> void
+RimLLM.Manager.RimLLMUsageTracker.RequestLogs.get -> System.Collections.Generic.IReadOnlyCollection<RimLLM.RequestLogEntry!>!
+RimLLM.Mod.RimLLMSettings.RequestLogs.get -> System.Collections.Generic.List<RimLLM.RequestLogEntry!>!
+RimLLM.Mod.RimLLMTelemetryStore.RequestLogs.get -> System.Collections.Generic.List<RimLLM.RequestLogEntry!>!

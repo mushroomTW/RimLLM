@@ -1022,14 +1022,14 @@ public class DispatcherAndCircuitBreakerTests
     {
         // OpenAI SDK 需要的是服務根位址，使用者可能貼上完整的 embeddings 路徑。
         ClassicAssert.AreEqual("http://localhost:11434/v1",
-            RimLLMEmbeddingService.NormalizeEmbeddingEndpoint("http://localhost:11434/v1/embeddings"));
+            EmbeddingConnection.NormalizeEmbeddingEndpoint("http://localhost:11434/v1/embeddings"));
         ClassicAssert.AreEqual("http://localhost:1234/v1",
-            RimLLMEmbeddingService.NormalizeEmbeddingEndpoint(" http://localhost:1234/v1/ "));
+            EmbeddingConnection.NormalizeEmbeddingEndpoint(" http://localhost:1234/v1/ "));
         ClassicAssert.AreEqual("http://localhost:11434",
-            RimLLMEmbeddingService.NormalizeEmbeddingEndpoint("http://localhost:11434/api/embed"));
-        ClassicAssert.IsNull(RimLLMEmbeddingService.NormalizeEmbeddingEndpoint(""),
+            EmbeddingConnection.NormalizeEmbeddingEndpoint("http://localhost:11434/api/embed"));
+        ClassicAssert.IsNull(EmbeddingConnection.NormalizeEmbeddingEndpoint(""),
             "空字串應回傳 null，讓呼叫端改用預設端點");
-        ClassicAssert.IsNull(RimLLMEmbeddingService.NormalizeEmbeddingEndpoint(endpoint: null));
+        ClassicAssert.IsNull(EmbeddingConnection.NormalizeEmbeddingEndpoint(endpoint: null));
     }
 
     [Test]

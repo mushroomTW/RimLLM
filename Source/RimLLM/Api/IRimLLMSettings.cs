@@ -282,7 +282,7 @@ public interface IRimLLMSettings
     /// <summary>
     /// 歷史請求日誌記錄清單。
     /// </summary>
-    List<Manager.RimLLMManager.RequestLogEntry> RequestLogs { get; set; }
+    List<RequestLogEntry> RequestLogs { get; set; }
 
     /// <summary>
     /// 標記遙測資料有未寫入的變更。

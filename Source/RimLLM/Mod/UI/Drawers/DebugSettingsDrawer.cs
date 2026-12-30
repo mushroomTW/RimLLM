@@ -124,8 +124,8 @@ internal static class DebugSettingsDrawer
 
         // manager 尚未初始化時不能整段不畫（面板會一片空白，像是請求沒被記錄），改退回讀持久化的遙測資料。
         bool managerAvailable = RimLLMProvider.TryGetManager(out RimLLMManager? manager);
-        List<RimLLMManager.RequestLogEntry> logs = manager != null
-            ? new List<RimLLMManager.RequestLogEntry>(manager.RequestLogs)
+        List<RequestLogEntry> logs = manager != null
+            ? new List<RequestLogEntry>(manager.RequestLogs)
             : [];
 
         int persistedCount = Settings.RequestLogs != null ? Settings.RequestLogs.Count : 0;
@@ -138,7 +138,7 @@ internal static class DebugSettingsDrawer
         // 記憶體佇列為空（核心未初始化或本 session 尚未發過請求）時退回已保存的紀錄。
         if (logs.Count == 0 && Settings.RequestLogs != null && Settings.RequestLogs.Count > 0)
         {
-            logs = new List<RimLLMManager.RequestLogEntry>(Settings.RequestLogs);
+            logs = new List<RequestLogEntry>(Settings.RequestLogs);
             listing.Label("RimLLM_RequestsFromTelemetry".Translate());
         }
 
@@ -227,11 +227,11 @@ internal static class DebugSettingsDrawer
         }
     }
 
-    private static readonly List<RimLLMManager.RequestLogEntry> _cachedLogSnapshot = [];
+    private static readonly List<RequestLogEntry> _cachedLogSnapshot = [];
     private static readonly List<string> _cachedLogLines = [];
 
     /// <summary>把日誌轉成顯示列；以「同一組項目參考」判定命中，只有佇列內容真的變了才重新格式化（翻譯、Regex 遮罩與時間格式化成本高）。</summary>
-    private static List<string> ResolveLogLines(List<RimLLMManager.RequestLogEntry> logs)
+    private static List<string> ResolveLogLines(List<RequestLogEntry> logs)
     {
         logs.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
 

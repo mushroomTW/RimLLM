@@ -585,7 +585,7 @@ public class OpenAIProvider : ILLMProvider
         if (usage != null && response?.Usage?.InputTokenDetails is { } details &&
             details.Patch.TryGetValue("$.cache_write_tokens"u8, out int tokens) && tokens > 0)
         {
-            (usage.AdditionalCounts ??= [])[RimLLMChatClientExecutor.CacheWriteTokensKey] = tokens;
+            (usage.AdditionalCounts ??= [])[UsageCountKeys.CacheWriteTokens] = tokens;
         }
     }
 

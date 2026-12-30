@@ -39,7 +39,7 @@ public class RimLLMTelemetryStore
         () => Path.Combine(GenFilePaths.ConfigFolderPath, FileName);
 
     public List<string> ChatHistory { get; set; } = [];
-    public List<RimLLMManager.RequestLogEntry> RequestLogs { get; set; } = [];
+    public List<RequestLogEntry> RequestLogs { get; set; } = [];
     public long TotalPromptTokens { get; set; }
     public long TotalCompletionTokens { get; set; }
     public long TotalCachedPromptTokens { get; set; }
@@ -61,7 +61,7 @@ public class RimLLMTelemetryStore
         /// <summary>加密後的對話歷史（JSON 陣列序列化後再以 AES 加密）。</summary>
         public string? EncryptedChatHistory;
 
-        public List<RimLLMManager.RequestLogEntry> RequestLogs = null!;
+        public List<RequestLogEntry> RequestLogs = null!;
         public long TotalPromptTokens;
         public long TotalCompletionTokens;
         public long TotalCachedPromptTokens;
@@ -395,7 +395,7 @@ public class RimLLMTelemetryStore
 
     private TelemetryDto BuildSaveDto(string? encryptedChatHistory)
     {
-        List<RimLLMManager.RequestLogEntry> logsSnapshot = RequestLogs != null ? [.. RequestLogs] : [];
+        List<RequestLogEntry> logsSnapshot = RequestLogs != null ? [.. RequestLogs] : [];
         return new TelemetryDto
         {
             EncryptedChatHistory = encryptedChatHistory,

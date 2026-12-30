@@ -604,16 +604,6 @@ internal static class GenericProviderSubTabDrawer
         });
     }
 
-    /// <summary>OpenAI 相容本機服務的探測候選。供應商分頁與「連接 AI」精靈共用。</summary>
-    internal static readonly LocalEndpointProbe.Target[] LocalTargets =
-    [
-        new() { Name = "LM Studio", BaseUrl = LocalEndpointProbe.LmStudioBaseUrl, TestUrl = LocalEndpointProbe.LmStudioV1ModelsUrl },
-        new() { Name = "Ollama", BaseUrl = LocalEndpointProbe.OllamaBaseUrl, TestUrl = LocalEndpointProbe.OllamaV1ModelsUrl },
-        new() { Name = "Ollama (Raw)", BaseUrl = LocalEndpointProbe.OllamaBaseUrl, TestUrl = LocalEndpointProbe.OllamaApiTagsUrl },
-        new() { Name = "LocalAI/vLLM (8080)", BaseUrl = LocalEndpointProbe.LocalAI8080BaseUrl, TestUrl = LocalEndpointProbe.LocalAI8080V1ModelsUrl },
-        new() { Name = "LocalAI/vLLM (8000)", BaseUrl = LocalEndpointProbe.LocalAI8000BaseUrl, TestUrl = LocalEndpointProbe.LocalAI8000V1ModelsUrl }
-    ];
-
     private static bool IsDetectingLocal { get; set; } = false;
     private static string DetectStatusMsg { get; set; } = "";
 
@@ -653,7 +643,7 @@ internal static class GenericProviderSubTabDrawer
         string? endpointBefore = Settings.GetEndpoint(providerId, defaultVal: null);
 
         LocalEndpointProbe.StartDetect(
-            LocalTargets,
+            LocalEndpointProbe.LocalTargets,
             hit =>
             {
                 if (string.Equals(Settings.GetEndpoint(providerId, defaultVal: null), endpointBefore, StringComparison.Ordinal))

@@ -227,7 +227,7 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
     {
         try
         {
-            _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+            _usageTracker.RecordLog(new RequestLogEntry
             {
                 Timestamp = state.StartTime,
                 ModId = _modId,
@@ -317,7 +317,7 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
     {
         // 最後一個候選的失敗已由 AdvanceAsync 在換手前結算，這裡只需寫收尾日誌。
         state.Total.Stop();
-        _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+        _usageTracker.RecordLog(new RequestLogEntry
         {
             Timestamp = state.StartTime,
             ModId = _modId,
@@ -402,7 +402,7 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
     private void RecordAttemptSuccess(RequestState state, RimLLMFallbackPipeline.ResolvedCandidate candidate, string healthKey, long elapsedMs)
     {
         _healthLedger.RecordSuccess(healthKey, elapsedMs);
-        _usageTracker.RecordLog(new RimLLMManager.RequestLogEntry
+        _usageTracker.RecordLog(new RequestLogEntry
         {
             Timestamp = state.StartTime,
             ModId = _modId,

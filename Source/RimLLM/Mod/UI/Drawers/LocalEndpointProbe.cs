@@ -32,6 +32,16 @@ internal static class LocalEndpointProbe
         public required string TestUrl;
     }
 
+    /// <summary>OpenAI 相容本機服務的探測候選。供應商分頁與「連接 AI」精靈共用。</summary>
+    internal static readonly Target[] LocalTargets =
+    [
+        new() { Name = "LM Studio", BaseUrl = LmStudioBaseUrl, TestUrl = LmStudioV1ModelsUrl },
+        new() { Name = "Ollama", BaseUrl = OllamaBaseUrl, TestUrl = OllamaV1ModelsUrl },
+        new() { Name = "Ollama (Raw)", BaseUrl = OllamaBaseUrl, TestUrl = OllamaApiTagsUrl },
+        new() { Name = "LocalAI/vLLM (8080)", BaseUrl = LocalAI8080BaseUrl, TestUrl = LocalAI8080V1ModelsUrl },
+        new() { Name = "LocalAI/vLLM (8000)", BaseUrl = LocalAI8000BaseUrl, TestUrl = LocalAI8000V1ModelsUrl }
+    ];
+
     // SDK 豁免：只探測本機服務是否在線（含 Ollama 原生 /api/tags），不是 LLM 請求。
 #pragma warning disable RS0030
     private static readonly HttpClient SharedClient = new()

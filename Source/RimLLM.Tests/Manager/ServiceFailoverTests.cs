@@ -274,16 +274,16 @@ public class ServiceFailoverTests
 
     private static async Task WithTransportAsync(HttpMessageHandlerStub handler, Func<Task> action)
     {
-        PipelineTransport previous = RimLLMEmbeddingService.TransportOverride;
+        PipelineTransport previous = EmbeddingConnection.TransportOverride;
         using var httpClient = new HttpClient(handler);
-        RimLLMEmbeddingService.TransportOverride = new HttpClientPipelineTransport(httpClient);
+        EmbeddingConnection.TransportOverride = new HttpClientPipelineTransport(httpClient);
         try
         {
             await action().ConfigureAwait(false);
         }
         finally
         {
-            RimLLMEmbeddingService.TransportOverride = previous;
+            EmbeddingConnection.TransportOverride = previous;
         }
     }
 

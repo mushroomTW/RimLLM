@@ -126,7 +126,7 @@ public class RimLLMEmbeddingClientTests
                 "{\"object\":\"embedding\",\"index\":2,\"embedding\":[0.5,0.6]}]," +
                 "\"usage\":{\"prompt_tokens\":10,\"total_tokens\":10}}"
         };
-        RimLLMEmbeddingService.TransportOverride =
+        EmbeddingConnection.TransportOverride =
             new System.ClientModel.Primitives.HttpClientPipelineTransport(new System.Net.Http.HttpClient(handler));
         try
         {
@@ -145,7 +145,7 @@ public class RimLLMEmbeddingClientTests
         }
         finally
         {
-            RimLLMEmbeddingService.TransportOverride = null;
+            EmbeddingConnection.TransportOverride = null;
         }
     }
 }

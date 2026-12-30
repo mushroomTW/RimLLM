@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using RimLLM.Core;
 using RimLLM.Manager;
 using RimLLM.Mod;
 using RimLLM.Providers;
@@ -81,13 +82,13 @@ public class RimLLMChatClientExecutorTests
     public void TestEstimateTokens_DistinguishesCjkFromLatin()
     {
         // 英文約 4 字元一個 token；先前一律 0.8 token／字元，會把 40 字元的英文估成 32。
-        ClassicAssert.AreEqual(10, RimLLMChatClientExecutor.EstimateTokens(new string('a', 40)));
+        ClassicAssert.AreEqual(10, TokenEstimator.EstimateTokens(new string('a', 40)));
         // CJK 約一字一個 token。
-        ClassicAssert.AreEqual(4, RimLLMChatClientExecutor.EstimateTokens("殖民地開"));
+        ClassicAssert.AreEqual(4, TokenEstimator.EstimateTokens("殖民地開"));
         // 混合文字逐字累計後無條件進位；空字串至少算 1。
-        ClassicAssert.AreEqual(3, RimLLMChatClientExecutor.EstimateTokens("hi 你好"));
-        ClassicAssert.AreEqual(1, RimLLMChatClientExecutor.EstimateTokens(""));
-        ClassicAssert.AreEqual(1, RimLLMChatClientExecutor.EstimateTokens(text: null));
+        ClassicAssert.AreEqual(3, TokenEstimator.EstimateTokens("hi 你好"));
+        ClassicAssert.AreEqual(1, TokenEstimator.EstimateTokens(""));
+        ClassicAssert.AreEqual(1, TokenEstimator.EstimateTokens(text: null));
     }
 
     [Test]
@@ -351,7 +352,7 @@ public class RimLLMChatClientExecutorTests
         var usage = new UsageDetails
         {
             InputTokenCount = 100, OutputTokenCount = 50, CachedInputTokenCount = 40, ReasoningTokenCount = 30,
-            AdditionalCounts = new() { [RimLLMChatClientExecutor.CacheWriteTokensKey] = 20 }
+            AdditionalCounts = new() { [UsageCountKeys.CacheWriteTokens] = 20 }
         };
         var client = new CapturingChatClient
         {

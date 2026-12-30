@@ -36,24 +36,6 @@ public class RimLLMManager
     internal IRimLLMSettings Settings => _settings;
 
     /// <summary>
-    /// 使用量統計日誌實體，保持結構以相容 Scribe 序列化。
-    /// </summary>
-    public class RequestLogEntry
-    {
-        public DateTime Timestamp { get; set; } = DateTime.Now;
-        public string? ModId { get; set; }
-        public string? Provider { get; set; }
-        public string? Model { get; set; }
-        public bool Success { get; set; }
-        public string? ErrorMessage { get; set; }
-        public long LatencyMs { get; set; }
-        /// <summary>本次請求的輸入 token（供應商有回報才有值，否則為 0）。</summary>
-        public int PromptTokens { get; set; }
-        /// <summary>本次請求的輸出 token（供應商有回報才有值，否則為 0）。</summary>
-        public int CompletionTokens { get; set; }
-    }
-
-    /// <summary>
     /// 提供外部 UI 查詢的呼叫日誌歷史記錄轉發。
     /// </summary>
     public IReadOnlyCollection<RequestLogEntry> RequestLogs => _usageTracker.RequestLogs;
@@ -305,12 +287,18 @@ public class RimLLMManager
         return _decisionService.GetAvailability();
     }
 
-    internal void CheckAntiAbuseForMod(string modId)
+    /// <summary>
+    /// 嵌入與決策請求送出前的共同步驟：記錄呼叫者、防濫用節流、設定應用歸屬。
+    /// 必須維持同步：歸屬存在 AsyncLocal，改成 async 會在返回時還原，呼叫端就讀不到。
+    /// </summary>
+    internal void BeginServiceRequest(string modId, RimLLMAppAttribution? attribution)
     {
+        _usageTracker.RecordCaller(modId);
         if (_settings.EnableAntiAbuse)
         {
             _throttleStore.CheckAntiAbuse(modId);
         }
+        RimLLMAppAttribution.Current = attribution;
     }
 
     public Task<TestResult> TestProviderAsync(string providerId)

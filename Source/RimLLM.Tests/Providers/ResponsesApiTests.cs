@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using NUnit.Framework;
+using RimLLM.Core;
 using RimLLM.Manager;
 using RimLLM.Providers;
 
@@ -287,7 +288,7 @@ public class ResponsesApiTests
         await client.GetResponseAsync(messages);
 
         Assert.That(_wire.LastRequestBody, Does.Contain("\"encrypted_content\":\"ENC\""));
-        Assert.That(response.Usage.AdditionalCounts[RimLLMChatClientExecutor.CacheWriteTokensKey], Is.EqualTo(3));
+        Assert.That(response.Usage.AdditionalCounts[UsageCountKeys.CacheWriteTokens], Is.EqualTo(3));
     }
 
     [TestCase(HttpStatusCode.NotImplemented)]
@@ -566,8 +567,8 @@ public class ResponsesApiTests
             new(ChatRole.Tool, [new FunctionResultContent("c1", big)])
         ];
 
-        Assert.That(RimLLMChatClientExecutor.EstimatePromptRaw(messages, options), Is.GreaterThan(3000));
-        Assert.That(RimLLMChatClientExecutor.EstimatePromptRaw([new(ChatRole.Assistant, [new TextReasoningContent(big)])], options: null), Is.GreaterThan(900));
+        Assert.That(TokenEstimator.EstimatePromptRaw(messages, options), Is.GreaterThan(3000));
+        Assert.That(TokenEstimator.EstimatePromptRaw([new(ChatRole.Assistant, [new TextReasoningContent(big)])], options: null), Is.GreaterThan(900));
     }
 
     [TestCase(true, true)]

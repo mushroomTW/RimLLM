@@ -353,16 +353,16 @@ public class EmbeddingReviewRegressionTests
 
     private static async Task WithEmbeddingTransportAsync(TestHttpMessageHandler handler, Func<Task> action)
     {
-        System.ClientModel.Primitives.PipelineTransport previous = RimLLMEmbeddingService.TransportOverride;
+        System.ClientModel.Primitives.PipelineTransport previous = EmbeddingConnection.TransportOverride;
         using var httpClient = new HttpClient(handler);
-        RimLLMEmbeddingService.TransportOverride = new HttpClientPipelineTransport(httpClient);
+        EmbeddingConnection.TransportOverride = new HttpClientPipelineTransport(httpClient);
         try
         {
             await action().ConfigureAwait(false);
         }
         finally
         {
-            RimLLMEmbeddingService.TransportOverride = previous;
+            EmbeddingConnection.TransportOverride = previous;
         }
     }
 

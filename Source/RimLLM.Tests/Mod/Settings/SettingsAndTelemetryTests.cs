@@ -124,7 +124,7 @@ public class SettingsAndTelemetryTests
         var mockSettings = new MockSettings();
         var manager = new RimLLMManager(mockSettings);
 
-        var entry = new RimLLMManager.RequestLogEntry
+        var entry = new RequestLogEntry
         {
             Timestamp = DateTime.UtcNow,
             ModId = "test-mod",
@@ -561,9 +561,9 @@ public class SettingsAndTelemetryTests
         var tracker = new RimLLMUsageTracker(mockSettings);
 
         // 1. 記錄 2 次成功與 1 次失敗
-        tracker.RecordLog(new RimLLMManager.RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = true, ErrorMessage = "", LatencyMs = 100 });
-        tracker.RecordLog(new RimLLMManager.RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = true, ErrorMessage = "", LatencyMs = 100 });
-        tracker.RecordLog(new RimLLMManager.RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = false, ErrorMessage = "Error", LatencyMs = 100 });
+        tracker.RecordLog(new RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = true, ErrorMessage = "", LatencyMs = 100 });
+        tracker.RecordLog(new RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = true, ErrorMessage = "", LatencyMs = 100 });
+        tracker.RecordLog(new RequestLogEntry { Timestamp = DateTime.UtcNow, ModId = "mod", Provider = "Gemini", Model = "gemini-model", Success = false, ErrorMessage = "Error", LatencyMs = 100 });
 
         ClassicAssert.IsTrue(tracker.ProviderStatistics.TryGetValue("Gemini", out var stats));
         ClassicAssert.AreEqual(3, stats.TotalCount);
@@ -582,7 +582,7 @@ public class SettingsAndTelemetryTests
         var mockSettings = new MockSettings();
         var tracker = new RimLLMUsageTracker(mockSettings);
 
-        tracker.RecordLog(new RimLLMManager.RequestLogEntry
+        tracker.RecordLog(new RequestLogEntry
         {
             Timestamp = DateTime.UtcNow,
             ModId = "mod",
@@ -601,7 +601,7 @@ public class SettingsAndTelemetryTests
         ClassicAssert.AreEqual(300, entry.CompletionTokens);
 
         // 舊呼叫（不帶 token）預設為 0，顯示層會省略。
-        tracker.RecordLog(new RimLLMManager.RequestLogEntry
+        tracker.RecordLog(new RequestLogEntry
         {
             Timestamp = DateTime.UtcNow,
             ModId = "mod",
@@ -633,7 +633,7 @@ public class SettingsAndTelemetryTests
         try
         {
             var seed = new RimLLMTelemetryStore();
-            seed.RequestLogs.Add(new RimLLMManager.RequestLogEntry
+            seed.RequestLogs.Add(new RequestLogEntry
             {
                 Timestamp = DateTime.Now,
                 ModId = "seed.mod",

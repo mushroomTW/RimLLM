@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using RimLLM.Core;
 using RimLLM.Manager;
 
 namespace RimLLM.Tests;
@@ -58,7 +59,7 @@ public class ReviewFixesTests
                 "\"data\":[{\"object\":\"embedding\",\"index\":0,\"embedding\":[0.1,0.2]}]," +
                 "\"usage\":{\"prompt_tokens\":10,\"total_tokens\":10}}"
         };
-        RimLLMEmbeddingService.TransportOverride =
+        EmbeddingConnection.TransportOverride =
             new System.ClientModel.Primitives.HttpClientPipelineTransport(new System.Net.Http.HttpClient(handler));
         try
         {
@@ -75,7 +76,7 @@ public class ReviewFixesTests
         }
         finally
         {
-            RimLLMEmbeddingService.TransportOverride = null;
+            EmbeddingConnection.TransportOverride = null;
         }
     }
 
@@ -141,7 +142,7 @@ public class ReviewFixesTests
 
         // 逐塊累加的估算必須等於對整段文字一次估算的結果，且不得封頂。
         ClassicAssert.AreEqual(
-            RimLLMChatClientExecutor.EstimateTokens("ab中文" + huge),
+            TokenEstimator.EstimateTokens("ab中文" + huge),
             settings.TotalCompletionTokens);
     }
 
@@ -176,9 +177,9 @@ public class ReviewFixesTests
     [Test]
     public void OllamaProbeLimits_AreSane()
     {
-        ClassicAssert.Greater(RimLLMEmbeddingService.MaxOllamaModelsToProbe, 0);
-        ClassicAssert.Greater(RimLLMEmbeddingService.MaxOllamaProbeConcurrency, 0);
-        ClassicAssert.LessOrEqual(RimLLMEmbeddingService.MaxOllamaProbeConcurrency, RimLLMEmbeddingService.MaxOllamaModelsToProbe);
+        ClassicAssert.Greater(EmbeddingModelCatalog.MaxOllamaModelsToProbe, 0);
+        ClassicAssert.Greater(EmbeddingModelCatalog.MaxOllamaProbeConcurrency, 0);
+        ClassicAssert.LessOrEqual(EmbeddingModelCatalog.MaxOllamaProbeConcurrency, EmbeddingModelCatalog.MaxOllamaModelsToProbe);
     }
 
     // ---------- [P3] 快取鍵追蹤修正：bool 標記與參數排序 ----------

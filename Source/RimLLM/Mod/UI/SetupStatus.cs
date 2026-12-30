@@ -64,7 +64,7 @@ internal static class SetupStatus
     {
         if (chatProviderId == ProviderIds.Gemini) return "Google";
         if (chatProviderId == ProviderIds.OpenAI) return "OpenAI";
-        if (chatProviderId == ProviderIds.OpenRouter) return RimLLMEmbeddingService.OpenRouterProvider;
+        if (chatProviderId == ProviderIds.OpenRouter) return EmbeddingConnection.OpenRouterProvider;
         return null;
     }
 

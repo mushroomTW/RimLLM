@@ -63,7 +63,7 @@ public class RimLLMUsageTracker
     private int _logCount;
     private long _unpricedUsageCount;
 
-    private readonly ConcurrentQueue<RimLLMManager.RequestLogEntry> _requestLogs = new();
+    private readonly ConcurrentQueue<RequestLogEntry> _requestLogs = new();
 
     private readonly ConcurrentDictionary<string, ProviderStats> _providerStatistics =
         new(StringComparer.OrdinalIgnoreCase);
@@ -93,7 +93,7 @@ public class RimLLMUsageTracker
     public long UnpricedUsageCount => Interlocked.Read(ref _unpricedUsageCount);
 
     /// <summary>最近 API 呼叫歷史的唯讀檢視；寫入一律經由 <see cref="RecordLog"/>，以維持計數與存檔快照一致。</summary>
-    public IReadOnlyCollection<RimLLMManager.RequestLogEntry> RequestLogs => _requestLogs;
+    public IReadOnlyCollection<RequestLogEntry> RequestLogs => _requestLogs;
 
     public IReadOnlyDictionary<string, ProviderStats> ProviderStatistics => _providerStatistics;
 
@@ -189,7 +189,7 @@ public class RimLLMUsageTracker
     /// 記錄一次請求的日誌與結果，並以節流排程交由背景寫入遙測檔。
     /// token 數由呼叫端在成功且供應商有回報時填入；拿不到時保持 0，顯示層會省略。
     /// </summary>
-    public void RecordLog(RimLLMManager.RequestLogEntry entry)
+    public void RecordLog(RequestLogEntry entry)
     {
         if (entry == null) return;
         entry.ErrorMessage = RimLLMLog.SanitizeForLog(entry.ErrorMessage, 300);
@@ -202,7 +202,7 @@ public class RimLLMUsageTracker
             _requestLogs.Enqueue(entry);
             Interlocked.Increment(ref _logCount);
             TrimLogs();
-            _settings.RequestLogs = new List<RimLLMManager.RequestLogEntry>([.. _requestLogs]);
+            _settings.RequestLogs = new List<RequestLogEntry>([.. _requestLogs]);
             CountOutcome(entry.Provider, entry.Success);
             // Snapshot 與 dirty 標記同鎖更新，讓背景寫入及關閉 flush 都能看見最新日誌。
             schedule = MarkTelemetryDirtyLocked(immediate: !entry.Success);

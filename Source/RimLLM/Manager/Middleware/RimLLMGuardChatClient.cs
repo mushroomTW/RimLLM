@@ -78,12 +78,12 @@ internal sealed class RimLLMGuardChatClient : DelegatingChatClient
 
     private static long EstimateBudgetTokens(IEnumerable<ChatMessage> messages, ChatOptions? options)
     {
-        long estimate = (long)RimLLMChatClientExecutor.EstimatePromptRaw(messages, options);
+        long estimate = (long)TokenEstimator.EstimatePromptRaw(messages, options);
 
         string? cachedContext = RimLLMChatOptions.GetCachedContext(options);
         if (!string.IsNullOrEmpty(cachedContext))
         {
-            estimate = SaturatingMath.Add(estimate, RimLLMChatClientExecutor.EstimateTokens(cachedContext));
+            estimate = SaturatingMath.Add(estimate, TokenEstimator.EstimateTokens(cachedContext));
         }
 
         // BuildOptions supplies 1024 when the caller leaves MaxOutputTokens unset.

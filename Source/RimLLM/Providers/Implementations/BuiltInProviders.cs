@@ -75,7 +75,7 @@ public class GeminiProvider : OpenAIProvider
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
-            bool isGoogle = await RimLLMEmbeddingService.ForEachGoogleNativeModelAsync(
+            bool isGoogle = await NativeModelListClient.ForEachGoogleNativeModelAsync(
                 root, Settings.GetActiveApiKey(ProviderId), model => ReadNativeLimits(model, windows, outputLimits), cts.Token).ConfigureAwait(false);
             return isGoogle ? (windows, outputLimits) : null;
         }

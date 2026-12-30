@@ -4,11 +4,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using RimLLM.Core;
+using RimLLM.Providers;
 
 namespace RimLLM.Manager;
 
@@ -115,11 +115,11 @@ internal static class RimLLMChatClientExecutor
         {
             if (part is TextContent text)
             {
-                estimate += EstimateTokensRaw(text.Text);
+                estimate += TokenEstimator.EstimateTokensRaw(text.Text);
             }
             else if (part is TextReasoningContent reasoning)
             {
-                estimate += EstimateTokensRaw(reasoning.Text);
+                estimate += TokenEstimator.EstimateTokensRaw(reasoning.Text);
             }
         }
         return estimate;
@@ -259,13 +259,13 @@ internal static class RimLLMChatClientExecutor
                     {
                         AnyAnswer = true;
                     }
-                    CompletionEstimate += EstimateTokensRaw(textContent.Text);
+                    CompletionEstimate += TokenEstimator.EstimateTokensRaw(textContent.Text);
                 }
                 else if (part is TextReasoningContent reasoningContent && !string.IsNullOrEmpty(reasoningContent.Text))
                 {
                     AnyOutput = true;
                     // 推理 token 同樣計費，沒回報用量時也要算進估算。
-                    CompletionEstimate += EstimateTokensRaw(reasoningContent.Text);
+                    CompletionEstimate += TokenEstimator.EstimateTokensRaw(reasoningContent.Text);
                 }
                 else if (part is FunctionCallContent)
                 {
@@ -414,8 +414,8 @@ internal static class RimLLMChatClientExecutor
         else
         {
             // messages 已經是 BuildMessages 的產物，系統提示詞與 CachedContext 都在裡面。
-            promptTokens = ToTokenCount(EstimatePromptRaw(messages, p.Options));
-            completionTokens = ToTokenCount(completionEstimate);
+            promptTokens = TokenEstimator.ToTokenCount(TokenEstimator.EstimatePromptRaw(messages, p.Options));
+            completionTokens = TokenEstimator.ToTokenCount(completionEstimate);
         }
 
         int billedPrompt = reported ? promptTokens : Math.Max(1, promptTokens);
@@ -447,85 +447,16 @@ internal static class RimLLMChatClientExecutor
 
     private static int ReadCacheWriteTokens(UsageDetails? usage)
     {
-        return usage?.AdditionalCounts != null && usage.AdditionalCounts.TryGetValue(CacheWriteTokensKey, out long count)
+        return usage?.AdditionalCounts != null && usage.AdditionalCounts.TryGetValue(UsageCountKeys.CacheWriteTokens, out long count)
             ? ToInt32(count)
             : 0;
     }
-
-    /// <summary>MEAI 10.11.0 的 UsageDetails 沒有快取寫入欄位，由供應商轉接層以此鍵補上。</summary>
-    internal const string CacheWriteTokensKey = "rimllm_cache_write_tokens";
 
     private static void ReadUsage(UsageDetails? usage, out int promptTokens, out int completionTokens, out int cachedPromptTokens)
     {
         promptTokens = ToInt32(usage?.InputTokenCount);
         completionTokens = ToInt32(usage?.OutputTokenCount);
         cachedPromptTokens = ToInt32(usage?.CachedInputTokenCount);
-    }
-
-    /// <summary>
-    /// 供應商沒回報用量時的字元估算：CJK 字元約 1 token／字，其餘（拉丁字母、標點、空白）
-    /// 約 4 字元／token。
-    /// </summary>
-    internal static int EstimateTokens(string text)
-    {
-        return ToTokenCount(EstimateTokensRaw(text));
-    }
-
-    /// <summary>估算值轉成至少 1 的整數 token 數；極大的串流封頂在 int.MaxValue 而非溢位。</summary>
-    private static int ToTokenCount(double estimate)
-    {
-        return (int)Math.Min(int.MaxValue, Math.Max(1, Math.Ceiling(estimate)));
-    }
-
-    private const double ImageTokenEstimate = 1000;
-
-    /// <summary>請求的輸入估算：訊息文字、推理、工具呼叫、工具結果、圖片，以及每次都會送出的工具定義。</summary>
-    internal static double EstimatePromptRaw(IEnumerable<ChatMessage>? messages, ChatOptions? options)
-    {
-        double estimate = 0;
-        foreach (AIContent content in (messages ?? []).Where(m => m?.Contents != null).SelectMany(m => m.Contents))
-        {
-            estimate += content switch
-            {
-                TextContent text => EstimateTokensRaw(text.Text),
-                TextReasoningContent reasoning => EstimateTokensRaw(reasoning.Text),
-                FunctionCallContent call => EstimateTokensRaw(call.Name) +
-                    (call.Arguments?.Sum(a => EstimateTokensRaw(a.Key) + EstimateTokensRaw(a.Value?.ToString() ?? string.Empty)) ?? 0),
-                FunctionResultContent result => EstimateTokensRaw(result.Result?.ToString() ?? string.Empty),
-                DataContent or UriContent => ImageTokenEstimate,
-                _ => 0
-            };
-        }
-
-        estimate += EstimateTokensRaw(options?.Instructions ?? string.Empty);
-        foreach (AITool tool in options?.Tools ?? [])
-        {
-            estimate += EstimateTokensRaw(tool.Name) + EstimateTokensRaw(tool.Description);
-            if (tool is AIFunctionDeclaration function && function.JsonSchema.ValueKind != JsonValueKind.Undefined)
-            {
-                estimate += EstimateTokensRaw(function.JsonSchema.GetRawText());
-            }
-        }
-        return estimate;
-    }
-
-    private static double EstimateTokensRaw(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return 0;
-        double tokens = 0;
-        foreach (char c in text)
-        {
-            tokens += IsCjkChar(c) ? 1.0 : 0.25;
-        }
-        return tokens;
-    }
-
-    private static bool IsCjkChar(char c)
-    {
-        return (c >= 0x2E80 && c <= 0x9FFF) ||   // CJK 部首、符號、假名、統一漢字
-               (c >= 0xAC00 && c <= 0xD7AF) ||   // 諺文音節
-               (c >= 0xF900 && c <= 0xFAFF) ||   // CJK 相容漢字
-               (c >= 0xFF00 && c <= 0xFFEF);     // 全形字元
     }
 
     private static int ToInt32(long? value)

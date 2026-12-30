@@ -952,7 +952,7 @@ public class MockSettings : IRimLLMSettings
     public bool? GetVisionSupport(string providerId, string modelName) =>
         VisionSupport.TryGetValue(providerId + ":" + modelName, out bool supported) ? supported : null;
 
-    public List<RimLLMManager.RequestLogEntry> RequestLogs { get; set; } = [];
+    public List<RequestLogEntry> RequestLogs { get; set; } = [];
 
     public void MarkTelemetryDirty() { }
 

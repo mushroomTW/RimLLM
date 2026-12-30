@@ -208,7 +208,7 @@ public sealed class ReviewFindingsRegressionTests
     {
         var settings = new MockSettings
         {
-            RequestLogs = [null, new RimLLMManager.RequestLogEntry { Provider = null, Success = false }]
+            RequestLogs = [null, new RequestLogEntry { Provider = null, Success = false }]
         };
 
         Assert.DoesNotThrow(() => _ = new RimLLMUsageTracker(settings));
