@@ -24,7 +24,7 @@ public class ServiceConsumerTests
     {
         var manager = new RimLLMManager(new MockSettings());
         IChatClient client = manager.CreateChatClient("mod.a");
-        manager.CreateEmbeddingGenerator("mod.b");
+        _ = new RimLLMEmbeddingClient(manager, "mod.b");
         ClassicAssert.AreEqual(0, manager.UsageTracker.CallerModIdCount);
 
         try

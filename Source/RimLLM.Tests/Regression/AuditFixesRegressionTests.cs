@@ -242,7 +242,7 @@ public sealed class AuditFixesRegressionTests
     }
 
     [Test]
-    public async Task GuardChatClient_ReEnumeratingStreamReRunsAntiAbuseCheck()
+    public async Task EntryChatClient_ReEnumeratingStreamReRunsAntiAbuseCheck()
     {
         var settings = new MockSettings
         {
@@ -254,7 +254,7 @@ public sealed class AuditFixesRegressionTests
         var throttleStore = new RimLLMThrottleStore(settings);
         var usageTracker = new RimLLMUsageTracker(settings);
         using var inner = new MinimalStreamClient();
-        using var guard = new RimLLMGuardChatClient(inner, settings, throttleStore, "guard.reenum.test", usageTracker);
+        using var guard = new RimLLMEntryChatClient(inner, settings, throttleStore, "guard.reenum.test", usageTracker);
 
         IAsyncEnumerable<ChatResponseUpdate> stream = guard.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]);
 

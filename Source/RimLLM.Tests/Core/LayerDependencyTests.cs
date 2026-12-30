@@ -53,6 +53,22 @@ public partial class LayerDependencyTests
             $"{layer} 不得引用上層（{string.Join('、', forbiddenLayers)}）的型別；共用的部分移到 Core 或 Providers。");
     }
 
+    /// <summary>Api 資料夾也放每一層共用的契約型別（錯誤、選項、設定介面），所以只擋對外門面。</summary>
+    [Test]
+    public void ManagerDoesNotKnowTheFacade()
+    {
+        string[] facade = ["RimLLMProvider", "RimLLMClientExtensions", "RimLLMEmbeddingClient", "RimLLMDecisionClient", "RimWorldFunctionInvoker"];
+
+        var violations = ReadCode(RimLLMLogLanguageTests.FindSourceRoot(), "Manager")
+            .SelectMany(file => Identifier.Matches(file.Code)
+                .Select(match => match.Value)
+                .Where(facade.Contains)
+                .Select(type => $"{file.File} -> {type}"))
+            .ToList();
+
+        Assert.That(violations, Is.Empty, "門面負責建立給 Mod 用的 client，Manager 只提供執行能力。");
+    }
+
     [Test]
     public void CommentsAndLiteralsAreIgnored()
     {

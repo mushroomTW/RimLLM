@@ -21,7 +21,7 @@ internal static class RimLLMSettingsUI
     // 全域選單狀態：新玩家一打開就看到首頁的「能不能用」狀態卡
     private static string activeMainCategory = HomePageId;
 
-    /// <summary>「進階設定」群組是否展開。預設折疊，讓新玩家只看到三個常用項目。</summary>
+    /// <summary>「進階設定」群組是否展開。</summary>
     private static bool _advancedExpanded = true;
 
     private const float CategoryButtonHeight = 32f;
@@ -319,7 +319,7 @@ internal static class RimLLMSettingsUI
         public required Func<string> Title;
         public required Action<Listing_Standard> Draw;
         public required Func<float, float> EstimateHeight;
-        /// <summary>屬於「進階設定」群組：預設折疊，新玩家不必看。</summary>
+        /// <summary>屬於可收合的「進階設定」群組。</summary>
         public bool Advanced;
     }
 

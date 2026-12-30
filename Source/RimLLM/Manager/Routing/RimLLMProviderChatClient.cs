@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using RimLLM.Core;
@@ -11,7 +14,7 @@ using RimLLM.Providers;
 namespace RimLLM.Manager;
 
 /// <summary>
-/// 單一「供應商 + 模型」候選的 MEAI 門面。由 <see cref="RimLLMFailoverChatClient"/>
+/// 單次嘗試：取得併發名額後，對單一「供應商 + 模型」候選送出請求。由 <see cref="RimLLMFailoverChatClient"/>
 /// 每次選擇候選時建立。
 /// </summary>
 /// <remarks>
@@ -37,19 +40,38 @@ internal sealed class RimLLMProviderChatClient : IChatClient
     private readonly Action<UsageTokens>? _onUsage;
     /// <summary>用量帳本，由路由層傳入；為 null 時不記帳（單元測試直接建立本類別時）。</summary>
     private readonly RimLLMUsageTracker? _usageTracker;
+    /// <summary>
+    /// 併發名額。只在真正打 API 的期間持有：名額若在路由外層取得，重試前的指數退避（最長 60 秒）會一直占著，
+    /// MaxConcurrentRequests 預設很小，一個被限流的供應商就能讓其他 Mod 全部排隊。為 null 時不排隊。
+    /// </summary>
+    private readonly RimLLMRequestQueue? _queue;
+
+    /// <summary>路由層會扣除排隊時間，讓健康帳本只記錄供應商本身的延遲。</summary>
+    public long QueueWaitMilliseconds { get; private set; }
 
     public RimLLMProviderChatClient(
         ILLMProvider provider,
         string model,
         IRimLLMSettings settings,
         Action<UsageTokens>? onUsage = null,
-        RimLLMUsageTracker? usageTracker = null)
+        RimLLMUsageTracker? usageTracker = null,
+        RimLLMRequestQueue? queue = null)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _model = model;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _onUsage = onUsage;
         _usageTracker = usageTracker;
+        _queue = queue;
+    }
+
+    private async Task<IDisposable?> AcquireSlotAsync(ChatOptions? options, CancellationToken cancellationToken)
+    {
+        if (_queue == null) return null;
+        var wait = Stopwatch.StartNew();
+        IDisposable slot = await _queue.AcquireSlotAsync(RimLLMChatOptions.GetPriority(options), cancellationToken).ConfigureAwait(false);
+        QueueWaitMilliseconds = wait.ElapsedMilliseconds;
+        return slot;
     }
 
     public async Task<ChatResponse> GetResponseAsync(
@@ -57,6 +79,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
+        using IDisposable? slot = await AcquireSlotAsync(options, cancellationToken).ConfigureAwait(false);
         ChatOptions? effective = StripUnsupportedTools(_provider, options, out bool toolsStripped);
         var messageList = new List<ChatMessage>(messages ?? new List<ChatMessage>());
 
@@ -138,8 +161,108 @@ internal sealed class RimLLMProviderChatClient : IChatClient
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
+        => StreamAsync(messages, options, cancellationToken);
+
+    /// <summary>
+    /// 把 executor 的分塊回呼橋接成 IAsyncEnumerable。第一次 MoveNextAsync 才排隊並啟動生產端：
+    /// 沒有人列舉就不送出請求，也不占名額。
+    /// </summary>
+    private async IAsyncEnumerable<ChatResponseUpdate> StreamAsync(
+        IEnumerable<ChatMessage> messages,
+        ChatOptions? options,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return new StreamUpdateEnumerable(this, messages, options, cancellationToken);
+        using IDisposable? slot = await AcquireSlotAsync(options, cancellationToken).ConfigureAwait(false);
+        using var producerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        // 有界 channel：消費端慢時生產端在 WriteAsync 上等待，避免遠端資料被無界緩衝。
+        var channel = Channel.CreateBounded<ChatResponseUpdate>(
+            new BoundedChannelOptions(StreamBufferCapacity)
+            {
+                SingleReader = true,
+                SingleWriter = true,
+                FullMode = BoundedChannelFullMode.Wait
+            });
+        Task producer = StartProducer(messages, options, channel.Writer, producerCancellation.Token);
+        try
+        {
+            await foreach (ChatResponseUpdate update in channel.Reader.ReadAllAsync(producerCancellation.Token).ConfigureAwait(false))
+            {
+                yield return update;
+            }
+        }
+        finally
+        {
+            // 等背景生產者結束 HTTP 串流與用量記帳後，名額與外層的預算才會被歸還。
+            // 它的例外已透過 channel 或取消傳給消費端，這裡只等收尾。
+            await producerCancellation.CancelAsync().ConfigureAwait(false);
+            await producer.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private Task StartProducer(
+        IEnumerable<ChatMessage> messages,
+        ChatOptions? options,
+        ChannelWriter<ChatResponseUpdate> writer,
+        CancellationToken cancellationToken)
+    {
+        ChatOptions? effective = StripUnsupportedTools(_provider, options, out bool toolsStripped);
+        var messageList = new List<ChatMessage>(messages ?? new List<ChatMessage>());
+        Type? responseType = RimLLMChatOptions.GetResponseType(effective);
+        bool useNativeSchema = (responseType != null || HasCallerSchema(effective)) &&
+                               IsNativeStructuredProvider(_provider);
+
+        // 串流沒有原生 schema 的降級重試（內容一旦開始吐出就無法重來），
+        // 因此不走原生 schema 時就直接把 JSON 要求寫進提示詞。
+        IList<ChatMessage> providerMessages = useNativeSchema
+            ? messageList
+            : ApplyJsonSchemaInstructions(messageList, responseType, effective);
+        if (!useNativeSchema)
+        {
+            effective = DowngradeCallerSchema(effective);
+        }
+
+        string composedModelId = ComposeModelId(_provider.ProviderId, _model);
+
+        return Task.Run(async () =>
+        {
+            var output = new FirstOutputBuffer(writer);
+            try
+            {
+                using IChatClient client = _provider.CreateChatClient(_model);
+                await RimLLMChatClientExecutor.StreamAsync(
+                    new GenerationParams(
+                        client,
+                        providerMessages,
+                        effective,
+                        _model,
+                        useNativeSchema,
+                        _provider.ProviderId,
+                        _settings.ApiTimeout,
+                        cancellationToken) { UsageTracker = _usageTracker, BillsTimeouts = _provider.RequiresApiKey },
+                    async update =>
+                    {
+                        // 唯一的改寫：把 ModelId 換成 "供應商:模型" 複合識別，
+                        // 讓呼叫端在 fallback 之後仍分辨得出實際是誰回的。
+                        // 工具呼叫、FinishReason 與 UsageContent 都由 provider 的
+                        // update 自己帶著，框架不另外合成收尾 update。
+                        update.ModelId = composedModelId;
+                        TagCandidate(update.Contents, composedModelId);
+                        if (toolsStripped)
+                        {
+                            MarkToolsStripped(update.AdditionalProperties ??= []);
+                        }
+                        await output.WriteAsync(update, cancellationToken).ConfigureAwait(false);
+                    },
+                    onUsage: _onUsage).ConfigureAwait(false);
+
+                writer.TryComplete();
+            }
+            catch (Exception ex)
+            {
+                writer.TryComplete(ex);
+            }
+        }, cancellationToken);
     }
 
     public object? GetService(Type serviceType, object? serviceKey = null)
@@ -162,128 +285,10 @@ internal sealed class RimLLMProviderChatClient : IChatClient
     }
 
     /// <summary>
-    /// 把 executor 的 <c>Action&lt;string&gt;</c> 分塊回呼橋接成 MEAI 的 IAsyncEnumerable。
-    /// 生產端在第一次 GetAsyncEnumerator 時才啟動，避免沒有人列舉時就先送出請求。
-    /// </summary>
-    private sealed class StreamUpdateEnumerable : IAsyncEnumerable<ChatResponseUpdate>
-    {
-        private readonly RimLLMProviderChatClient _client;
-        private readonly IEnumerable<ChatMessage> _messages;
-        private readonly ChatOptions? _options;
-        private readonly CancellationToken _cancellationToken;
-
-        public StreamUpdateEnumerable(
-            RimLLMProviderChatClient client,
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options,
-            CancellationToken cancellationToken)
-        {
-            _client = client;
-            _messages = messages;
-            _options = options;
-            _cancellationToken = cancellationToken;
-        }
-
-        public IAsyncEnumerator<ChatResponseUpdate> GetAsyncEnumerator(
-            CancellationToken cancellationToken = default)
-        {
-            // GetStreamingResponseAsync 與 await foreach（WithCancellation）兩邊的 token 都要生效。
-            var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, cancellationToken);
-
-            try
-            {
-                // 有界 channel：消費端慢時生產端在 WriteAsync 上等待，避免遠端資料被無界緩衝。
-                var channel = System.Threading.Channels.Channel.CreateBounded<ChatResponseUpdate>(
-                    new System.Threading.Channels.BoundedChannelOptions(StreamBufferCapacity)
-                    {
-                        SingleReader = true,
-                        SingleWriter = true,
-                        FullMode = System.Threading.Channels.BoundedChannelFullMode.Wait
-                    });
-
-                System.Threading.Tasks.Task producerTask = StartProducer(channel.Writer, linkedCts.Token);
-
-                return new StreamUpdateEnumerator(
-                    channel.Reader.ReadAllAsync(linkedCts.Token).GetAsyncEnumerator(linkedCts.Token),
-                    linkedCts,
-                    producerTask);
-            }
-            catch
-            {
-                linkedCts.Dispose();
-                throw;
-            }
-        }
-
-        private System.Threading.Tasks.Task StartProducer(
-            System.Threading.Channels.ChannelWriter<ChatResponseUpdate> writer,
-            CancellationToken cancellationToken)
-        {
-            ChatOptions? effective = StripUnsupportedTools(_client._provider, _options, out bool toolsStripped);
-            var messageList = new List<ChatMessage>(_messages ?? new List<ChatMessage>());
-            Type? responseType = RimLLMChatOptions.GetResponseType(effective);
-            bool useNativeSchema = (responseType != null || HasCallerSchema(effective)) &&
-                                   _client.IsNativeStructuredProvider(_client._provider);
-
-            // 串流沒有原生 schema 的降級重試（內容一旦開始吐出就無法重來），
-            // 因此不走原生 schema 時就直接把 JSON 要求寫進提示詞。
-            IList<ChatMessage> providerMessages = useNativeSchema
-                ? messageList
-                : ApplyJsonSchemaInstructions(messageList, responseType, effective);
-            if (!useNativeSchema)
-            {
-                effective = DowngradeCallerSchema(effective);
-            }
-
-            string composedModelId = ComposeModelId(_client._provider.ProviderId, _client._model);
-
-            return System.Threading.Tasks.Task.Run(async () =>
-            {
-                var output = new FirstOutputBuffer(writer);
-                try
-                {
-                    using IChatClient client = _client._provider.CreateChatClient(_client._model);
-                    await RimLLMChatClientExecutor.StreamAsync(
-                        new GenerationParams(
-                            client,
-                            providerMessages,
-                            effective,
-                            _client._model,
-                            useNativeSchema,
-                            _client._provider.ProviderId,
-                            _client._settings.ApiTimeout,
-                            cancellationToken) { UsageTracker = _client._usageTracker, BillsTimeouts = _client._provider.RequiresApiKey },
-                        async update =>
-                        {
-                            // 唯一的改寫：把 ModelId 換成 "供應商:模型" 複合識別，
-                            // 讓呼叫端在 fallback 之後仍分辨得出實際是誰回的。
-                            // 工具呼叫、FinishReason 與 UsageContent 都由 provider 的
-                            // update 自己帶著，框架不另外合成收尾 update。
-                            update.ModelId = composedModelId;
-                            TagCandidate(update.Contents, composedModelId);
-                            if (toolsStripped)
-                            {
-                                MarkToolsStripped(update.AdditionalProperties ??= []);
-                            }
-                            await output.WriteAsync(update, cancellationToken).ConfigureAwait(false);
-                        },
-                        onUsage: _client._onUsage).ConfigureAwait(false);
-
-                    writer.TryComplete();
-                }
-                catch (Exception ex)
-                {
-                    writer.TryComplete(ex);
-                }
-            }, cancellationToken);
-        }
-    }
-
-    /// <summary>
     /// 留住第一個有內容的 update 之前的中繼 update。FailoverChatClient 只要收到任何 update 就不再換手，
     /// 而 Responses API 一開始就送 response.created；先留著，這段期間失敗才仍能重試或備援。
     /// </summary>
-    private sealed class FirstOutputBuffer(System.Threading.Channels.ChannelWriter<ChatResponseUpdate> writer)
+    private sealed class FirstOutputBuffer(ChannelWriter<ChatResponseUpdate> writer)
     {
         private readonly List<ChatResponseUpdate> _held = [];
         private bool _started;
@@ -312,72 +317,6 @@ internal sealed class RimLLMProviderChatClient : IChatClient
             UsageContent => false,
             _ => true
         };
-    }
-
-    /// <summary>
-    /// 包住 channel 的列舉器，只做兩件事：解開 ChannelClosedException 還原生產端的原始例外
-    /// （呼叫端 catch 的是 RimLLMException，不能讓它變成 channel 的內部型別），以及等待生產者收尾並釋放連動 CTS。
-    /// </summary>
-    private sealed class StreamUpdateEnumerator : IAsyncEnumerator<ChatResponseUpdate>
-    {
-        private readonly IAsyncEnumerator<ChatResponseUpdate> _inner;
-        private readonly CancellationTokenSource _linkedCts;
-        private readonly System.Threading.Tasks.Task _producerTask;
-
-        public StreamUpdateEnumerator(
-            IAsyncEnumerator<ChatResponseUpdate> inner,
-            CancellationTokenSource linkedCts,
-            System.Threading.Tasks.Task producerTask)
-        {
-            _inner = inner;
-            _linkedCts = linkedCts;
-            _producerTask = producerTask;
-        }
-
-        public ChatResponseUpdate Current => _inner.Current;
-
-        public async ValueTask<bool> MoveNextAsync()
-        {
-            try
-            {
-                return await _inner.MoveNextAsync().ConfigureAwait(false);
-            }
-            catch (System.Threading.Channels.ChannelClosedException ex) when (ex.InnerException != null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-                throw; // 不會執行到，僅滿足編譯器
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            try
-            {
-                await _linkedCts.CancelAsync().ConfigureAwait(false);
-            }
-            catch (ObjectDisposedException)
-            {
-                // 若 CTS 已被釋放則安全忽略，不拋出異常
-            }
-
-            try
-            {
-                await _inner.DisposeAsync().ConfigureAwait(false);
-            }
-            finally
-            {
-                // 確保背景生產者已結束 HTTP 串流與用量記帳後，外層佇列與預算才會被歸還。
-                try
-                {
-                    await _producerTask.ConfigureAwait(false);
-                }
-                catch
-                {
-                    // 例外已透過 channel 或取消傳遞給消費端，此處只等待其收尾完成。
-                }
-                _linkedCts.Dispose();
-            }
-        }
     }
 
     /// <summary>掛在工具呼叫上的候選識別，續輪請求靠它認出上一步由誰回應。</summary>
@@ -438,7 +377,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
     /// <summary>
     /// 供應商不支援原生工具呼叫時移除 Tools/ToolMode，並留下警告。
     /// 直接把 tools 送給不認得的供應商會被靜默忽略，呼叫端只會拿到一段散文而不知道工具沒送出去。
-    /// 回應上會額外標記 <see cref="RimLLMClientExtensions.ToolsStrippedKey"/>：
+    /// 回應上會額外標記 <see cref="ResponseMarkers.ToolsStripped"/>：
     /// 只寫 log 的話 Agent 端拿到的是一個永遠不呼叫工具的回應，程式上無從分辨。
     /// </summary>
     private static ChatOptions? StripUnsupportedTools(ILLMProvider provider, ChatOptions? options, out bool stripped)
@@ -462,7 +401,7 @@ internal sealed class RimLLMProviderChatClient : IChatClient
 
     private static void MarkToolsStripped(AdditionalPropertiesDictionary properties)
     {
-        properties[RimLLMClientExtensions.ToolsStrippedKey] = true;
+        properties[ResponseMarkers.ToolsStripped] = true;
     }
 
     /// <summary>

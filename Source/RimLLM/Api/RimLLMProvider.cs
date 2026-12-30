@@ -53,7 +53,7 @@ public static class RimLLMProvider
     /// </summary>
     public static IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(string modId)
     {
-        return Manager.CreateEmbeddingGenerator(modId);
+        return new RimLLMEmbeddingClient(Manager, modId);
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ public static class RimLLMProvider
     /// </summary>
     public static RimLLMDecisionClient CreateDecisionService(string modId)
     {
-        return Manager.CreateDecisionService(modId);
+        return new RimLLMDecisionClient(Manager, modId);
     }
 
     /// <summary>

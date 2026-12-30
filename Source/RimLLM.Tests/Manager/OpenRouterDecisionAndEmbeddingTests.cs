@@ -70,7 +70,7 @@ public class OpenRouterDecisionAndEmbeddingTests
     public async Task Decision_PostsToAlphaDecisionsWithAttribution()
     {
         (QuestionSet plan, NoulHandle hostile) = DecisionTestDoubles.OneQuestion();
-        RimLLMDecisionClient client = NewManager(NewDecisionSettings()).CreateDecisionService(ModId);
+        RimLLMDecisionClient client = new(NewManager(NewDecisionSettings()), ModId);
 
         QuestionSetResult result = await client.EvaluateAsync("A raider shouts threats.", plan);
 
@@ -100,7 +100,7 @@ public class OpenRouterDecisionAndEmbeddingTests
             "\"lying\":{\"type\":\"refusal\"}}," +
             "\"usage\":{\"input_tokens\":11,\"output_tokens\":0}}";
 
-        QuestionSetResult result = await NewManager(NewDecisionSettings()).CreateDecisionService(ModId)
+        QuestionSetResult result = await new RimLLMDecisionClient(NewManager(NewDecisionSettings()), ModId)
             .EvaluateAsync("state", plan);
 
         ClassicAssert.AreEqual(0.75, result.Get(hostile).Probability, 1e-9);
@@ -141,7 +141,7 @@ public class OpenRouterDecisionAndEmbeddingTests
         settings.DecisionModels[RimLLMDecisionProviderCatalog.TypeSafe] = "jev-latest";
         settings.DecisionApiKeys[RimLLMDecisionProviderCatalog.TypeSafe] = "ts-key";
 
-        await NewManager(settings).CreateDecisionService(ModId)
+        await new RimLLMDecisionClient(NewManager(settings), ModId)
             .EvaluateAsync("state", DecisionTestDoubles.OneQuestionPlan());
 
         RecordingHttpHandler.Request sent = _handler.Requests[0];
@@ -160,7 +160,7 @@ public class OpenRouterDecisionAndEmbeddingTests
             EmbeddingApiKey = "sk-or-test"
         };
 
-        var generator = NewManager(settings).CreateEmbeddingGenerator(ModId);
+        var generator = new RimLLMEmbeddingClient(NewManager(settings), ModId);
         GeneratedEmbeddings<Embedding<float>> embeddings = await generator.GenerateAsync(["hello"]);
 
         RecordingHttpHandler.Request sent = _handler.Requests[0];

@@ -36,7 +36,7 @@ public class EmbeddingReviewRegressionTests
 
         return WithEmbeddingTransportAsync(handler, async () =>
         {
-            var generator = manager.CreateEmbeddingGenerator("test.embed.nomodel");
+            var generator = new RimLLMEmbeddingClient(manager, "test.embed.nomodel");
             await Assert.ThrowsAsync<RimLLMException>(async () =>
             {
                 await generator.GenerateAsync(values).ConfigureAwait(false);
@@ -57,7 +57,7 @@ public class EmbeddingReviewRegressionTests
 
         return WithEmbeddingTransportAsync(handler, async () =>
         {
-            var generator = manager.CreateEmbeddingGenerator("test.embed.budget.hardblock");
+            var generator = new RimLLMEmbeddingClient(manager, "test.embed.budget.hardblock");
             RimLLMException exception = await Assert.ThrowsAsync<RimLLMException>(async () =>
             {
                 await generator.GenerateAsync(values).ConfigureAwait(false);
@@ -81,7 +81,7 @@ public class EmbeddingReviewRegressionTests
 
         await WithEmbeddingTransportAsync(warnHandler, async () =>
         {
-            var generator = warnManager.CreateEmbeddingGenerator("test.embed.budget.warnonly");
+            var generator = new RimLLMEmbeddingClient(warnManager, "test.embed.budget.warnonly");
             GeneratedEmbeddings<Embedding<float>> generated =
                 await generator.GenerateAsync(values).ConfigureAwait(false);
 
@@ -98,7 +98,7 @@ public class EmbeddingReviewRegressionTests
 
         await WithEmbeddingTransportAsync(resetHandler, async () =>
         {
-            var generator = resetManager.CreateEmbeddingGenerator("test.embed.budget.reset");
+            var generator = new RimLLMEmbeddingClient(resetManager, "test.embed.budget.reset");
             GeneratedEmbeddings<Embedding<float>> generated =
                 await generator.GenerateAsync(values).ConfigureAwait(false);
 

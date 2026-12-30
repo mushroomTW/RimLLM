@@ -149,7 +149,7 @@ public sealed class PipelineReviewRegressionTests
     {
         var settings = new MockSettings { EnableAntiAbuse = true };
         var inner = new CapturingChatClient();
-        var guard = new RimLLMGuardChatClient(
+        var guard = new RimLLMEntryChatClient(
             inner,
             settings,
             new RimLLMThrottleStore(settings),

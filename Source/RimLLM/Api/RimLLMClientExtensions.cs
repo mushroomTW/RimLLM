@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
+using RimLLM.Core;
 using RimLLM.Manager;
 
 namespace RimLLM;
@@ -12,11 +13,6 @@ namespace RimLLM;
 public static class RimLLMClientExtensions
 {
     /// <summary>
-    /// 回應上的標記鍵：本次請求的 Tools 因實際回答的供應商不支援工具呼叫而被框架移除。
-    /// </summary>
-    internal const string ToolsStrippedKey = "rimllm_tools_stripped";
-
-    /// <summary>
     /// 本次回應是否由一個不支援工具呼叫的供應商產生，且請求上的 Tools 已被框架移除。
     /// 為 true 時模型從未看過工具定義，Agent 端不應把「沒有 FunctionCallContent」解讀成
     /// 模型決定不呼叫工具。
@@ -24,7 +20,7 @@ public static class RimLLMClientExtensions
     public static bool WereToolsStripped(this ChatResponse response)
     {
         return response?.AdditionalProperties != null &&
-               response.AdditionalProperties.TryGetValue(ToolsStrippedKey, out object? value) &&
+               response.AdditionalProperties.TryGetValue(ResponseMarkers.ToolsStripped, out object? value) &&
                value is bool flag && flag;
     }
 
@@ -32,7 +28,7 @@ public static class RimLLMClientExtensions
     public static bool WereToolsStripped(this ChatResponseUpdate update)
     {
         return update?.AdditionalProperties != null &&
-               update.AdditionalProperties.TryGetValue(ToolsStrippedKey, out object? value) &&
+               update.AdditionalProperties.TryGetValue(ResponseMarkers.ToolsStripped, out object? value) &&
                value is bool flag && flag;
     }
 

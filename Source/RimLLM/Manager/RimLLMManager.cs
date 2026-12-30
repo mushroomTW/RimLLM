@@ -248,38 +248,12 @@ public class RimLLMManager
             throw new ArgumentException("ModId cannot be empty or null", nameof(modId));
         }
 
-        // 由內往外堆疊。層序是語意性的，不可調換：
-        // 正規化在最外層，下游各層看到的都是已套用預設值的選項；
-        // 守衛（防濫用在先、預算在後）排在佇列之前，被擋下的請求不該佔用併發名額；
-        // 併發名額不在這裡疊：由路由對每一個候選嘗試各包一層佇列，名額只留給真正
+        // 併發名額不在這裡疊：由路由對每一個候選嘗試各包一層，名額只留給真正
         // 要打 API 的那一次呼叫，重試前的指數退避不會占著名額讓其他 Mod 排隊。
-        // 歸屬層緊貼路由外側：被守衛擋下的請求不會送出，不必設定歸屬。
-        IChatClient client = RimLLMFailoverChatClient.Create(
+        var routing = new RimLLMFailoverChatClient(
             _settings, _healthLedger, _usageTracker, _fallbackPipeline, modId, _requestQueue);
-        client = new RimLLMAttributionChatClient(client, AttributionResolver?.Invoke(modId));
-        client = new RimLLMGuardChatClient(client, _settings, _throttleStore, modId, _usageTracker);
-        client = new RimLLMOptionsNormalizingChatClient(client, _settings);
-        return client;
-    }
-
-    /// <summary>建立綁定指定 Mod 的 embedding generator。modId 用於防濫用節流與遙測歸屬。</summary>
-    internal RimLLMEmbeddingClient CreateEmbeddingGenerator(string modId)
-    {
-        if (string.IsNullOrEmpty(modId))
-        {
-            throw new ArgumentException("ModId cannot be empty or null", nameof(modId));
-        }
-        return new RimLLMEmbeddingClient(this, modId);
-    }
-
-    /// <summary>建立綁定指定 Mod 的 decision service。modId 用於防濫用節流與遙測歸屬。</summary>
-    internal RimLLMDecisionClient CreateDecisionService(string modId)
-    {
-        if (string.IsNullOrEmpty(modId))
-        {
-            throw new ArgumentException("ModId cannot be empty or null", nameof(modId));
-        }
-        return new RimLLMDecisionClient(this, modId);
+        return new RimLLMEntryChatClient(
+            routing, _settings, _throttleStore, modId, _usageTracker, AttributionResolver?.Invoke(modId));
     }
 
     internal DecisionAvailability GetDecisionAvailability()

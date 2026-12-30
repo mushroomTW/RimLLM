@@ -29,18 +29,14 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
     private readonly RimLLMFallbackPipeline _policy;
     private readonly string _modId;
 
-    /// <summary>
-    /// 併發名額佇列。以每個候選嘗試為單位取得名額：名額若在路由外層取得，
-    /// 重試前的指數退避（最長 60 秒）會一直占著名額，MaxConcurrentRequests 預設很小，
-    /// 一個被限流的供應商就能讓其他 Mod 的請求全部排隊。測試可傳 null 略過排隊。
-    /// </summary>
+    /// <summary>逐候選嘗試取得名額，見 <see cref="RimLLMProviderChatClient"/>；測試可傳 null 略過排隊。</summary>
     private readonly RimLLMRequestQueue? _queue;
 
     /// <summary>
     /// 標記本次請求是串流。RoutingContext 不帶這個資訊，而候選用盡時要擲出的錯誤碼
-    /// 取決於串流與否，因此以框架私有鍵夾在 ChatOptions 上傳遞。
+    /// 取決於串流與否；基底類別又把兩個入口都 sealed 了，因此由入口層以框架私有鍵夾在 ChatOptions 上傳遞。
     /// </summary>
-    private const string StreamingKey = "rimllm_streaming";
+    internal const string StreamingKey = "rimllm_streaming";
 
     /// <summary>
     /// 每個請求的選擇進度。RoutingContext 由基底類別逐請求建立且不帶使用者狀態，
@@ -88,61 +84,6 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
         MaximumAttemptsPerRequest = null;
     }
 
-    /// <summary>
-    /// 組出備援路由。外面固定再包一層 <see cref="RequestMarkerChatClient"/>：
-    /// 候選用盡時要擲出的錯誤碼取決於串流與否，而 RoutingContext 不帶這個資訊、
-    /// FailoverChatClient 又把兩個入口都 sealed 了，只能在進入路由之前先標記。
-    /// </summary>
-    public static IChatClient Create(
-        IRimLLMSettings settings,
-        RimLLMHealthLedger healthLedger,
-        RimLLMUsageTracker usageTracker,
-        RimLLMFallbackPipeline policy,
-        string modId,
-        RimLLMRequestQueue queue)
-    {
-        return new RequestMarkerChatClient(
-            new RimLLMFailoverChatClient(settings, healthLedger, usageTracker, policy, modId, queue), modId);
-    }
-
-    private sealed class RequestMarkerChatClient : DelegatingChatClient
-    {
-        private const int MaxCacheKeyLength = 64;
-        private readonly string _cacheKey;
-
-        public RequestMarkerChatClient(IChatClient innerClient, string modId)
-            : base(innerClient)
-        {
-            string key = "rimllm-" + modId;
-            _cacheKey = key.Length > MaxCacheKeyLength ? key.Substring(0, MaxCacheKeyLength) : key;
-        }
-
-        public override Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            return base.GetResponseAsync(messages, Mark(options), cancellationToken);
-        }
-
-        private ChatOptions Mark(ChatOptions? options)
-        {
-            ChatOptions marked = options?.Clone() ?? new ChatOptions();
-            (marked.AdditionalProperties ??= [])[RimLLMChatOptions.PromptCacheKeyKey] = _cacheKey;
-            return marked;
-        }
-
-        public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            ChatOptions marked = Mark(options);
-            marked.AdditionalProperties![StreamingKey] = true;
-            return base.GetStreamingResponseAsync(messages, marked, cancellationToken);
-        }
-    }
-
     protected override async ValueTask<IChatClient> SelectClientAsync(
         RoutingContext context,
         CancellationToken cancellationToken)
@@ -177,14 +118,12 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
                 : $"[RimLLM] Attempting to call provider: {candidate.ProviderId} (Model: {candidate.ModelName})");
         }
 
-        IChatClient candidateClient = new RimLLMProviderChatClient(
-            candidate.Provider, candidate.ModelName, _settings,
-            tokens => { state.LastUsage = tokens; },
-            _usageTracker);
         // 新嘗試先歸零：失敗的嘗試不會觸發回呼，殘留值會誤植到下一次成功的日誌。
         state.LastUsage = default;
-        // 名額包在單一嘗試外面：嘗試結束（成功、失敗或串流列舉完）即歸還，退避等待不占名額。
-        return _queue != null ? new RimLLMRequestQueueChatClient(candidateClient, _queue) : candidateClient;
+        return new RimLLMProviderChatClient(
+            candidate.Provider, candidate.ModelName, _settings,
+            tokens => { state.LastUsage = tokens; },
+            _usageTracker, _queue);
     }
 
     /// <summary>
@@ -195,7 +134,7 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
     {
         string? requested = context.ChatOptions?.ModelId;
         if (!string.IsNullOrEmpty(requested) && !RimLLMChatOptions.IsFallbackModelId(requested)) return requested;
-        if (!RimLLMGuardChatClient.IsToolLoopContinuation(context.Messages)) return requested;
+        if (!RimLLMEntryChatClient.IsToolLoopContinuation(context.Messages)) return requested;
 
         object? tag = context.Messages
             .LastOrDefault(m => m.Role == ChatRole.Assistant && m.Contents.Any(c => c is FunctionCallContent))?
@@ -368,7 +307,7 @@ internal sealed class RimLLMFailoverChatClient : FailoverChatClient
             long elapsedMs = (long)attempt.Duration.TotalMilliseconds;
             // 名額包在嘗試裡面，基底類別的碼表從等名額就開始計；扣掉等待，
             // 帳本與 MinLatency 排序看到的才是供應商本身的延遲而不是排隊擁擠度。
-            if (attempt.Client is RimLLMRequestQueueChatClient queued)
+            if (attempt.Client is RimLLMProviderChatClient queued)
             {
                 elapsedMs = Math.Max(0, elapsedMs - queued.QueueWaitMilliseconds);
             }

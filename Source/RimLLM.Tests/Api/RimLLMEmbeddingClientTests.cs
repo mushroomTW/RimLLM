@@ -23,7 +23,7 @@ public class RimLLMEmbeddingClientTests
             EmbeddingModel = "text-embedding-004"
         };
         var manager = new RimLLMManager(settings);
-        var generator = manager.CreateEmbeddingGenerator("test.embed.metadata.mod");
+        var generator = new RimLLMEmbeddingClient(manager, "test.embed.metadata.mod");
 
         var metadata = generator.GetService(typeof(EmbeddingGeneratorMetadata), serviceKey: null) as EmbeddingGeneratorMetadata;
         ClassicAssert.IsNotNull(metadata);
@@ -44,7 +44,7 @@ public class RimLLMEmbeddingClientTests
     {
         var settings = new MockSettings { EmbeddingProvider = "Disabled" };
         var manager = new RimLLMManager(settings);
-        var generator = manager.CreateEmbeddingGenerator("test.embed.usage.mod");
+        var generator = new RimLLMEmbeddingClient(manager, "test.embed.usage.mod");
 
         // 空輸入不會碰到供應商，因此即使 Provider 停用也能走完整條組裝路徑。
         GeneratedEmbeddings<Embedding<float>> generated =
@@ -62,7 +62,7 @@ public class RimLLMEmbeddingClientTests
         // 停用狀態會拋例外，僅驗證防濫用與例外對照
         var settings = new MockSettings { EmbeddingProvider = "Disabled" };
         var manager = new RimLLMManager(settings);
-        var generator = manager.CreateEmbeddingGenerator("test.embed.mod");
+        var generator = new RimLLMEmbeddingClient(manager, "test.embed.mod");
         await Assert.ThrowsAsync<RimLLMException>(async () =>
         {
             await generator.GenerateAsync(singleInput).ConfigureAwait(false);
@@ -130,7 +130,7 @@ public class RimLLMEmbeddingClientTests
             new System.ClientModel.Primitives.HttpClientPipelineTransport(new System.Net.Http.HttpClient(handler));
         try
         {
-            var generator = manager.CreateEmbeddingGenerator("test.embed.batch.mod");
+            var generator = new RimLLMEmbeddingClient(manager, "test.embed.batch.mod");
             GeneratedEmbeddings<Embedding<float>> generated =
                 generator.GenerateAsync(batchInputs).GetAwaiter().GetResult();
 

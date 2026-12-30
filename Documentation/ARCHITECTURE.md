@@ -13,42 +13,26 @@ graph TD
     classDef core fill:#dcfce7,stroke:#16a34a,stroke-width:2px;
     classDef provider fill:#f3e8ff,stroke:#9333ea,stroke-width:2px;
 
-    Caller["Consumer Mod (Calls IChatClient / Embedding / Decision)"]:::client
+    Caller["Consumer Mod"]:::client
+    Entry["<b>RimLLMEntryChatClient</b><br/>Entry: default reasoning effort → anti-abuse → budget reservation → source mod → cache key and streaming marker"]:::guard
+    Failover["<b>RimLLMFailoverChatClient</b><br/>Fallback: pick a candidate, back off and retry, record health and usage"]:::core
+    Attempt["<b>RimLLMProviderChatClient</b><br/>Single attempt: wait for a slot → shape the request for the provider → send"]:::core
+    Adapter["OpenAI SDK adapter (per provider)"]:::provider
+    Services["Embedding and decision facades (no chat fallback chain, no slot)"]:::provider
+    Ledger[("Shared token ledger")]:::core
 
-    subgraph Pipeline["DelegatingChatClient Middleware Pipeline"]
-        Normalizer["Reasoning Normalizer (ReasoningEffort)"]:::guard
-        RateLimit["Anti-Abuse Throttle"]:::guard
-        BudgetGuard["Budget Guard (HardBlock Token Ledger)"]:::guard
-        PriorityQueue["Priority & Concurrency Queue (MaxConcurrentRequests)"]:::guard
-    end
-
-    subgraph Dispatch["Dispatch & Fallback Core"]
-        Failover["FailoverChatClient (Fallback Rotation)"]:::core
-        Ledger[("Shared Token Ledger<br/>(Atomic Reserve & Settlement)")]:::core
-        RouterEngine["Routing Engine (Priority / Latency / RoundRobin / Cost)"]:::core
-    end
-
-    subgraph ThreeServices["Core Capabilities & Adapters"]
-        LLMAdapter["Language Model Adapter (OpenAI SDK / Gemini)"]:::provider
-        EmbeddingService["Embedding Service (Batch Aggregator)"]:::provider
-        DecisionService["Decision Service (System One / Gemini)"]:::provider
-    end
-
-    Caller --> Normalizer
-    Normalizer --> RateLimit
-    RateLimit --> BudgetGuard
-    BudgetGuard --> PriorityQueue
-    PriorityQueue --> Failover
-
-    BudgetGuard -.-> Ledger
-    Failover --> RouterEngine
-    RouterEngine --> LLMAdapter
-    RouterEngine --> EmbeddingService
-    RouterEngine --> DecisionService
+    Caller -->|chat| Entry
+    Entry --> Failover
+    Failover -->|once per candidate| Attempt
+    Attempt --> Adapter
+    Caller -->|embedding / decision| Services
+    Entry -.->|reserve| Ledger
+    Attempt -.->|settle| Ledger
+    Services -.-> Ledger
 ```
 
 * RimLLM exposes the standard Microsoft.Extensions.AI interfaces. Callers only work against `IChatClient` or `IEmbeddingGenerator` and never need to know which provider or model handled the request — `RimLLMManager` handles dispatch and fallback rotation.
-* `CreateChatClient` returns a stack of MEAI `DelegatingChatClient` middleware — reasoning-effort normalization, anti-abuse throttle, budget guard, priority queue — terminating in a `FailoverChatClient` that routes across the fallback chain. Every layer is `internal`. The only RimLLM-specific types a consumer touches are `RimLLMProvider`, `RimLLMDecisionClient`, `DecisionAvailability`, `RimLLMChatOptions`, `RimLLMException` and `LLMError`; everything else crossing the boundary is a MEAI type.
+* `CreateChatClient` returns three layers: an entry client that runs every up-front check and marker once, a `FailoverChatClient` that routes across the fallback chain, and a single-attempt client created per candidate. The attempt holds the concurrency slot, so backing off before a retry does not occupy one. Every layer is `internal`. The only RimLLM-specific types a consumer touches are `RimLLMProvider`, `RimLLMDecisionClient`, `DecisionAvailability`, `RimLLMChatOptions`, `RimLLMException` and `LLMError`; everything else crossing the boundary is a MEAI type.
 * `modId` is a plain label, not a credential. It keys per-mod anti-abuse throttling and telemetry attribution, and requires no registration call.
 * Chat, embedding and decision facades share one token ledger. HardBlock atomically reserves an estimated amount while a logical request is in flight, including across fallback attempts; actual reported usage is settled per attempt, and cancellation or failure releases the remaining estimate. Concurrent requests cannot all claim the same remaining balance. The estimate still is not an exact cap for one request. Chat messages are materialized once at the guard boundary, so checking for a tool-loop continuation does not consume a one-shot enumerable before the provider sees it.
 * Decision calls use `RimLLMDecisionService` (the TypeSafeAI SDK, TypeSafe's System One wire format) behind the `RimLLMDecisionClient` facade. The facade records the caller, applies the anti-abuse throttle and budget guard, and writes the provider-reported input/output tokens to the same ledger, attributed from a snapshot taken when the request starts (switching the enabled provider mid-request cannot misattribute tokens). All failures are converged to `RimLLMException` with `LLMError` codes through the shared `LLMErrorMapper`; the client appends `/v1/systemone` to the base address, so the endpoint is an origin; the settings page stores model, endpoint and key per provider and sends a real one-question decision for its connection test, refusing a disabled provider — and a missing key on an `https://` endpoint — before anything is sent.
@@ -102,7 +86,7 @@ flowchart LR
 * The executor's streaming API is callback-shaped (`Func<ChatResponseUpdate, Task> onUpdateReceived`), while MEAI expects `IAsyncEnumerable<ChatResponseUpdate>`. The bridge between them is a **bounded** `System.Threading.Channels.Channel<T>` (64 updates); the producer awaits `WriteAsync`, so a slow consumer applies backpressure to the network read instead of buffering the whole stream in memory. The consumer side is `ChannelReader.ReadAllAsync()`.
 * Updates cross that bridge **verbatim** — the object the provider produced is the object you enumerate, with only `ModelId` rewritten. RimLLM no longer synthesizes a closing update of its own, so `UsageContent`, `FinishReason` and `ResponseId` are present exactly when the provider emits them.
 * `IAsyncEnumerable` and `ValueTask` use the native .NET 10 types, without BCL compatibility packages or extern aliases.
-* A thin wrapper unwraps `ChannelClosedException` so producer failures surface to callers as the original `RimLLMException`.
+* `ReadAllAsync` rethrows the producer's own exception, so failures surface to callers as the original `RimLLMException`.
 * The executor's fallback token estimate is accumulated chunk by chunk as a running count instead of buffering the streamed text, so an abnormally large stream cannot grow memory without bound.
 * A stream with output or reported usage settles once on both normal and exceptional termination. Cancellation, idle timeout and a broken connection preserve their original error behavior without discarding already observed consumption. Streams that fail before producing output or reporting usage do not invent a successful usage record. The built-in OpenAI-compatible adapter also records usage for direct streams; executor-managed streams leave settlement to the executor to avoid double counting.
 
@@ -169,9 +153,8 @@ Each component below is a deliberate design, not a re-implementation of the SDK.
 | Custom component | Built on | Why the custom part exists |
 | --- | --- | --- |
 | `RimLLMFailoverChatClient` | MEAI `FailoverChatClient` | The base class handles calls, streaming commitment and attempt limits; this class only picks the next candidate and records health and usage |
-| `RimLLMGuardChatClient` | MEAI `DelegatingChatClient` | Anti-abuse throttling and daily budget; no SDK equivalent |
-| `RimLLMRequestQueueChatClient` | MEAI `DelegatingChatClient` | Priority queue and concurrency limit; no SDK equivalent |
-| `RimLLMOptionsNormalizingChatClient` | MEAI `DelegatingChatClient` | Applies the player's default reasoning effort |
+| `RimLLMEntryChatClient` | MEAI `DelegatingChatClient` | Default reasoning effort, anti-abuse throttling, daily budget and source-mod attribution; no SDK equivalent |
+| `RimLLMProviderChatClient` | MEAI `IChatClient` | Priority queue and concurrency limit, plus per-provider request shaping; `RoutingContext` is read-only, so the router cannot rewrite the request per candidate |
 | `OpenAIProvider.CreateOpenAiChatClient` | OpenAI `ChatClient`, `AsIChatClient()` | The only place a `ChatClient` is created: retries belong to the failover layer (`RetryPolicy` 0), network timeout raised to 180 s |
 | `RimLLMSchemaBuilder` | BCL `JsonSchemaExporter` | Deliberately bypasses MEAI `AIJsonUtilities.CreateJsonSchema` to normalise to a schema subset every provider accepts |
 | Reasoning dialects (`ApplyReasoningPatch`) | OpenAI SDK `Patch` | MEAI `Reasoning` only serialises to OpenAI's `reasoning_effort` and cannot express other providers' dialects |

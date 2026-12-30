@@ -63,7 +63,7 @@ public class ReviewFixesTests
             new System.ClientModel.Primitives.HttpClientPipelineTransport(new System.Net.Http.HttpClient(handler));
         try
         {
-            var generator = manager.CreateEmbeddingGenerator("test.embed.capture.mod");
+            var generator = new RimLLMEmbeddingClient(manager, "test.embed.capture.mod");
             GeneratedEmbeddings<Embedding<float>> generated =
                 generator.GenerateAsync(values).GetAwaiter().GetResult();
 

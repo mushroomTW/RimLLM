@@ -27,7 +27,8 @@ public sealed class RimLLMDecisionClient
     internal RimLLMDecisionClient(RimLLMManager manager, string modId)
     {
         _manager = manager ?? throw new ArgumentNullException(nameof(manager));
-        _modId = modId ?? throw new ArgumentNullException(nameof(modId));
+        if (string.IsNullOrEmpty(modId)) throw new ArgumentException("ModId cannot be empty or null", nameof(modId));
+        _modId = modId;
         _attribution = manager.AttributionResolver?.Invoke(modId);
     }
 

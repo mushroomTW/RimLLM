@@ -13,42 +13,26 @@ graph TD
     classDef core fill:#dcfce7,stroke:#16a34a,stroke-width:2px;
     classDef provider fill:#f3e8ff,stroke:#9333ea,stroke-width:2px;
 
-    Caller["使用端 Mod (呼叫 IChatClient / Embedding / Decision)"]:::client
+    Caller["使用端 Mod"]:::client
+    Entry["<b>RimLLMEntryChatClient</b><br/>入口：預設思考強度 → 防濫用 → 預留預算 → 來源 Mod → 快取鍵與串流標記"]:::guard
+    Failover["<b>RimLLMFailoverChatClient</b><br/>備援：選候選、退避重試、記錄健康與用量"]:::core
+    Attempt["<b>RimLLMProviderChatClient</b><br/>單次嘗試：排隊取得名額 → 依供應商調整請求 → 送出"]:::core
+    Adapter["OpenAI SDK 轉接（各供應商）"]:::provider
+    Services["嵌入與決策門面（不走對話備援鏈與名額）"]:::provider
+    Ledger[("共用 token 帳本")]:::core
 
-    subgraph Pipeline["DelegatingChatClient 中介管線層"]
-        Normalizer["思考強度正規化 (ReasoningEffort)"]:::guard
-        RateLimit["防濫用節流 (Anti-Abuse Throttle)"]:::guard
-        BudgetGuard["預算防護守衛 (HardBlock Token Ledger)"]:::guard
-        PriorityQueue["優先權與併發佇列 (MaxConcurrentRequests)"]:::guard
-    end
-
-    subgraph Dispatch["調度與備援核心"]
-        Failover["FailoverChatClient (備援輪替核心)"]:::core
-        Ledger[("共用 Token 帳本<br/>(原子保留與結算)")]:::core
-        RouterEngine["路由策略 (Priority / Latency / RoundRobin / Cost)"]:::core
-    end
-
-    subgraph ThreeServices["三大模型服務與適配器"]
-        LLMAdapter["語言模型適配器 (OpenAI SDK / Gemini)"]:::provider
-        EmbeddingService["嵌入模型服務 (批次合流)"]:::provider
-        DecisionService["決策模型服務 (System One / Gemini)"]:::provider
-    end
-
-    Caller --> Normalizer
-    Normalizer --> RateLimit
-    RateLimit --> BudgetGuard
-    BudgetGuard --> PriorityQueue
-    PriorityQueue --> Failover
-
-    BudgetGuard -.-> Ledger
-    Failover --> RouterEngine
-    RouterEngine --> LLMAdapter
-    RouterEngine --> EmbeddingService
-    RouterEngine --> DecisionService
+    Caller -->|對話| Entry
+    Entry --> Failover
+    Failover -->|每個候選各一次| Attempt
+    Attempt --> Adapter
+    Caller -->|嵌入／決策| Services
+    Entry -.->|預留| Ledger
+    Attempt -.->|結算| Ledger
+    Services -.-> Ledger
 ```
 
 * RimLLM 對外暴露標準的 Microsoft.Extensions.AI 介面。呼叫端只面對 `IChatClient` 或 `IEmbeddingGenerator`，完全不需要知道實際由哪個供應商或模型處理 —— 調度與 Fallback 輪替由 `RimLLMManager` 負責。
-* `CreateChatClient` 回傳的是一疊 MEAI `DelegatingChatClient` 中介層——思考強度正規化、防濫用節流、預算保護、優先權佇列——最內層是沿 Fallback 鏈路由的 `FailoverChatClient`。每一層都是 `internal`。使用端會碰到的 RimLLM 專屬型別只有 `RimLLMProvider`、`RimLLMDecisionClient`、`DecisionAvailability`、`RimLLMChatOptions`、`RimLLMException` 與 `LLMError`，其餘跨越邊界的全是 MEAI 型別。
+* `CreateChatClient` 回傳的是三層 client：入口（一次做完所有前置檢查與標記）、沿 Fallback 鏈路由的 `FailoverChatClient`、以及每個候選各建立一次的單次嘗試。併發名額由單次嘗試持有，因此退避重試時不占名額。每一層都是 `internal`。使用端會碰到的 RimLLM 專屬型別只有 `RimLLMProvider`、`RimLLMDecisionClient`、`DecisionAvailability`、`RimLLMChatOptions`、`RimLLMException` 與 `LLMError`，其餘跨越邊界的全是 MEAI 型別。
 * `modId` 是純標籤，不是憑證。它是每個 Mod 防濫用節流與遙測歸屬的鍵，不需要任何註冊呼叫。
 * 對話、Embedding 與決策門面共用同一份 token 帳本。HardBlock 會以原子方式替進行中的邏輯請求保留 token 估算，並跨越 Fallback 嘗試維持保留；各次嘗試回報時結算實際用量，取消或失敗則釋放剩餘估算。因此並行請求不會同時認領同一份剩餘額度，但單筆實際用量仍可能超過估算，這不是精準消費上限。對話訊息在守衛入口只物化一次，判斷工具續輪時不會先耗盡只能列舉一次的序列。
 * 決策呼叫由 `RimLLMDecisionService`（TypeSafeAI SDK，TypeSafe 的 System One wire format）執行，外層是 `RimLLMDecisionClient` 門面。門面會記錄呼叫者、套用防濫用節流與預算守衛，並把供應商回報的輸入／輸出 token 記進同一份帳本；歸屬資訊取自請求開始時的快照，請求途中切換啟用供應商不會把 token 記錯供應商。所有失敗都經共用的 `LLMErrorMapper` 收斂成含 `LLMError` 代碼的 `RimLLMException`。Client 會自動在 base address 後接上 `/v1/systemone`，因此端點填 origin；設定頁依供應商保存模型、端點與金鑰，連線測試會送出真正的一題決策，未啟用的供應商——以及 `https://` 端點缺金鑰——都會在送出前就被拒絕。
@@ -102,7 +86,7 @@ flowchart LR
 * Executor 的串流 API 是回呼形式（`Func<ChatResponseUpdate, Task> onUpdateReceived`），而 MEAI 要的是 `IAsyncEnumerable<ChatResponseUpdate>`。兩者之間以**有界**的 `System.Threading.Channels.Channel<T>`（64 筆 update）橋接，生產端 await `WriteAsync`，因此消費端慢時會把背壓回推到網路讀取，而不是把整段串流緩衝在記憶體。消費端是 `ChannelReader.ReadAllAsync()`。
 * update 以**原樣**穿過這座橋——你列舉到的就是供應商產生的那個物件，只有 `ModelId` 被改寫。RimLLM 不再自行合成一個收尾 update，因此 `UsageContent`、`FinishReason` 與 `ResponseId` 只在供應商真的送出時才存在。
 * `IAsyncEnumerable` 與 `ValueTask` 直接使用 .NET 10 的標準型別，不再使用 BCL 相容套件或 extern alias。
-* 一層薄包裝會解開 `ChannelClosedException`，讓生產端的失敗以原始的 `RimLLMException` 呈現給呼叫端。
+* `ReadAllAsync` 會直接丟出生產端的例外，因此失敗以原始的 `RimLLMException` 呈現給呼叫端。
 * Executor 的 fallback token 估算逐塊累加成計數，不暫存串流文字，異常大的串流不會讓記憶體無限成長。
 * 串流已有輸出或回報用量時，正常與異常結束都只結算一次。取消、閒置逾時及斷線會保留原本錯誤語意，同時保留已觀察到的消耗；尚未輸出或回報用量就失敗的串流，不會捏造一筆成功用量。直接使用內建 OpenAI 相容 adapter 的串流也會記帳；由 executor 管理的串流仍交給 executor 結算，避免重複。
 
@@ -169,9 +153,8 @@ flowchart TD
 | 自製元件 | 建構在哪個 SDK 功能上 | 為什麼需要自製部分 |
 | --- | --- | --- |
 | `RimLLMFailoverChatClient` | MEAI `FailoverChatClient` | 基底類別負責呼叫、串流承諾與嘗試上限，本類別只決定下一個候選，並記錄健康帳本與用量 |
-| `RimLLMGuardChatClient` | MEAI `DelegatingChatClient` | 防濫用節流與每日預算，SDK 無對應功能 |
-| `RimLLMRequestQueueChatClient` | MEAI `DelegatingChatClient` | 優先權佇列與並行限流，SDK 無對應功能 |
-| `RimLLMOptionsNormalizingChatClient` | MEAI `DelegatingChatClient` | 套用玩家設定的預設思考強度 |
+| `RimLLMEntryChatClient` | MEAI `DelegatingChatClient` | 預設思考強度、防濫用節流、每日預算與來源 Mod 標記，SDK 無對應功能 |
+| `RimLLMProviderChatClient` | MEAI `IChatClient` | 優先權佇列與並行限流，以及依供應商調整請求；`RoutingContext` 唯讀，路由層無法逐候選改寫請求 |
 | `OpenAIProvider.CreateOpenAiChatClient` | OpenAI `ChatClient`、`AsIChatClient()` | 唯一的 `ChatClient` 建立點：重試交給備援層（`RetryPolicy` 為 0），網路逾時放寬到 180 秒 |
 | `RimLLMSchemaBuilder` | BCL `JsonSchemaExporter` | 刻意不用 MEAI `AIJsonUtilities.CreateJsonSchema`，要正規化成各供應商都接受的 schema 子集 |
 | 思考強度方言（`ApplyReasoningPatch`） | OpenAI SDK `Patch` | MEAI 的 `Reasoning` 只會序列化成 OpenAI 的 `reasoning_effort`，表達不了其他家的方言 |

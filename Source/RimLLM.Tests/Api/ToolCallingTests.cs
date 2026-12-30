@@ -286,7 +286,7 @@ public class ToolCallingTests
             new(ChatRole.Assistant, [new FunctionCallContent("c1", "Ping", arguments: null)]),
             new(ChatRole.Tool, [new FunctionResultContent("c1", "pong")])
         };
-        ClassicAssert.IsTrue(RimLLMGuardChatClient.IsToolLoopContinuation(continuation));
+        ClassicAssert.IsTrue(RimLLMEntryChatClient.IsToolLoopContinuation(continuation));
         var ex = await Assert.ThrowsAsync<RimLLMException>(() => client.GetResponseAsync(continuation));
         ClassicAssert.AreEqual(LLMError.RateLimit, ex.Error, "冷卻中的續輪也要擋");
     }

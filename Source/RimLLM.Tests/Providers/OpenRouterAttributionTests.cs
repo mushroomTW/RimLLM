@@ -108,7 +108,7 @@ public class OpenRouterAttributionTests
     {
         var inner = new AttributionRecordingChatClient();
         var attribution = new RimLLMAppAttribution("RimAgent", RimAgentUrl);
-        using var client = new RimLLMAttributionChatClient(inner, attribution);
+        using var client = NewEntry(inner, attribution);
         var messages = new[] { new ChatMessage(ChatRole.User, "hi") };
 
         if (streaming)
@@ -177,7 +177,13 @@ public class OpenRouterAttributionTests
         ClassicAssert.AreEqual(RimAgentUrl, headers["HTTP-Referer"]);
     }
 
-    /// <summary>經由歸屬層送出一次請求，回傳實際送出的 HTTP 標頭。</summary>
+    private static RimLLMEntryChatClient NewEntry(IChatClient inner, RimLLMAppAttribution attribution)
+    {
+        var settings = new MockSettings();
+        return new RimLLMEntryChatClient(inner, settings, new RimLLMThrottleStore(settings), "test.attribution", new RimLLMUsageTracker(settings), attribution);
+    }
+
+    /// <summary>經由入口層送出一次請求，回傳實際送出的 HTTP 標頭。</summary>
     private static async Task<Dictionary<string, string>> SendAndCaptureHeadersAsync(
         OpenAIProvider provider, string model, RimLLMAppAttribution attribution)
     {
@@ -186,7 +192,7 @@ public class OpenRouterAttributionTests
         OpenAIProvider.TransportOverride = new System.ClientModel.Primitives.HttpClientPipelineTransport(http);
         try
         {
-            using var client = new RimLLMAttributionChatClient(provider.CreateChatClient(model), attribution);
+            using var client = NewEntry(provider.CreateChatClient(model), attribution);
             await client.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")]);
             return handler.Last.Headers;
         }

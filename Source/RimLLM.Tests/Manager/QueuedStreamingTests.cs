@@ -7,18 +7,22 @@ using Microsoft.Extensions.AI;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using RimLLM.Manager;
+using RimLLM.Providers;
 
 namespace RimLLM.Tests;
 
 [TestFixture]
 public sealed class QueuedStreamingTests
 {
+    private static RimLLMProviderChatClient NewAttempt(IChatClient inner, RimLLMRequestQueue queue)
+        => new(new FixedClientProvider(inner), "model", new MockSettings(), queue: queue);
+
     [Test]
     public async Task StreamIsLazyAndKeepsItsSlotUntilEarlyDisposal()
     {
         var queue = new RimLLMRequestQueue(new MockSettings { MaxConcurrentRequests = 1 });
         var inner = new ProbeStreamClient();
-        using var client = new RimLLMRequestQueueChatClient(inner, queue);
+        using var client = NewAttempt(inner, queue);
         await using var enumerator = client.GetStreamingResponseAsync([]).GetAsyncEnumerator();
 
         // 建立串流與列舉器都不應送出請求，也不應佔住並行名額。
@@ -37,6 +41,26 @@ public sealed class QueuedStreamingTests
         ClassicAssert.IsTrue(inner.EnumeratorDisposed, "提早停止也必須釋放供應商列舉器。");
     }
 
+    [Test]
+    public async Task SlotIsHeldUntilTheProviderFinishesCleaningUp()
+    {
+        var queue = new RimLLMRequestQueue(new MockSettings { MaxConcurrentRequests = 1 });
+        var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var inner = new ProbeStreamClient { Cleanup = cleanup.Task };
+        using var client = NewAttempt(inner, queue);
+        var enumerator = client.GetStreamingResponseAsync([]).GetAsyncEnumerator();
+        ClassicAssert.IsTrue(await enumerator.MoveNextAsync());
+
+        Task disposing = enumerator.DisposeAsync().AsTask();
+        Task<IDisposable> waiting = queue.AcquireSlotAsync(0, default);
+        await Task.Delay(200);
+        ClassicAssert.IsFalse(waiting.IsCompleted, "供應商還在收尾，名額不能先歸還。");
+
+        cleanup.SetResult();
+        await disposing.WaitAsync(TimeSpan.FromSeconds(3));
+        using var next = await waiting.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task EitherCancellationTokenCanCancelAQueuedStream(bool cancelMethodToken)
@@ -46,7 +70,7 @@ public sealed class QueuedStreamingTests
         using var methodCancellation = new CancellationTokenSource();
         using var consumerCancellation = new CancellationTokenSource();
         var inner = new ProbeStreamClient();
-        using var client = new RimLLMRequestQueueChatClient(inner, queue);
+        using var client = NewAttempt(inner, queue);
         await using var enumerator = client.GetStreamingResponseAsync([], cancellationToken: methodCancellation.Token)
             .GetAsyncEnumerator(consumerCancellation.Token);
 
@@ -67,7 +91,7 @@ public sealed class QueuedStreamingTests
         var queue = new RimLLMRequestQueue(new MockSettings { MaxConcurrentRequests = 1 });
         using var cancellation = new CancellationTokenSource();
         var inner = new ProbeStreamClient();
-        using var client = new RimLLMRequestQueueChatClient(inner, queue);
+        using var client = NewAttempt(inner, queue);
         await using var enumerator = client.GetStreamingResponseAsync([], cancellationToken: CancellationToken.None)
             .GetAsyncEnumerator(cancellation.Token);
 
@@ -81,10 +105,22 @@ public sealed class QueuedStreamingTests
         using var next = await queue.AcquireSlotAsync(0, default).WaitAsync(TimeSpan.FromSeconds(3), CancellationToken.None);
     }
 
+    private sealed class FixedClientProvider(IChatClient client) : ILLMProvider
+    {
+        public string ProviderId => "Probe";
+        public bool RequiresApiKey => false;
+        public LLMProviderCapabilities Capabilities => new() { SupportsStreaming = true };
+        public IChatClient CreateChatClient(string model) => client;
+        public Task<TestResult> TestConnectionAsync() => throw new NotSupportedException();
+        public Task<List<string>> FetchAvailableModelsAsync() => throw new NotSupportedException();
+    }
+
     private sealed class ProbeStreamClient : IChatClient
     {
         public int Starts { get; private set; }
         public bool EnumeratorDisposed { get; private set; }
+
+        public Task Cleanup { get; init; } = Task.CompletedTask;
 
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages,
             ChatOptions options = null, CancellationToken cancellationToken = default)
@@ -105,6 +141,7 @@ public sealed class QueuedStreamingTests
             }
             finally
             {
+                await Cleanup.ConfigureAwait(false);
                 EnumeratorDisposed = true;
             }
         }

@@ -419,7 +419,7 @@ public class CoverageEnhancementTests
         // 預算檢查上移為中介層；WarnOnly 只警告，請求必須原樣送到下游。
         // 此處只測預算行為，關掉節流避免視窗計數干擾。
         settings.EnableAntiAbuse = false;
-        var warnOnlyClient = new RimLLMGuardChatClient(
+        var warnOnlyClient = new RimLLMEntryChatClient(
             new MockCustomChatClient(), settings, new RimLLMThrottleStore(settings),
             "warn-only-mod", new RimLLMUsageTracker(settings));
         var mockMessages = new List<ChatMessage> { new(ChatRole.User, "hi") };
@@ -508,7 +508,7 @@ public class CoverageEnhancementTests
         settings.BudgetPolicy = 0;
         settings.DailyTokenBudgetLimit = 100000;
         settings.DailyAccumulatedTokens = 200000;
-        var hardBlockClient = new RimLLMGuardChatClient(
+        var hardBlockClient = new RimLLMEntryChatClient(
             new MockCustomChatClient(), settings, new RimLLMThrottleStore(settings),
             "hard-block-mod", new RimLLMUsageTracker(settings));
         await Assert.ThrowsAsync<RimLLMException>(
@@ -717,30 +717,30 @@ public class CoverageEnhancementTests
     }
 
     [Test]
-    public void TestGuardChatClientIsToolLoopContinuationDetailed()
+    public void TestEntryChatClientIsToolLoopContinuationDetailed()
     {
         // Null / empty cases
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(null));
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage>()));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(null));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage>()));
 
         // Message with null contents
         var msgNullContents = new ChatMessage(ChatRole.User, (IList<AIContent>)null);
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgNullContents }));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgNullContents }));
 
         // Message with empty contents
         var msgEmptyContents = new ChatMessage(ChatRole.User, []);
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgEmptyContents }));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgEmptyContents }));
 
         // Message with non-tool contents (TextContent)
         var msgTextOnly = new ChatMessage(ChatRole.User, [new TextContent("Hello")]);
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgTextOnly }));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgTextOnly }));
 
         // Message with FunctionResultContent
         var msgToolResult = new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call1", "result")]);
-        ClassicAssert.IsTrue(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgTextOnly, msgToolResult }));
+        ClassicAssert.IsTrue(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgTextOnly, msgToolResult }));
 
         // Last message is not tool result even if previous was
-        ClassicAssert.IsFalse(RimLLMGuardChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgToolResult, msgTextOnly }));
+        ClassicAssert.IsFalse(RimLLMEntryChatClient.IsToolLoopContinuation(new List<ChatMessage> { msgToolResult, msgTextOnly }));
     }
 
     [Test]

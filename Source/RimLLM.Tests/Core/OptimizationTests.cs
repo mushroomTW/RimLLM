@@ -212,16 +212,18 @@ public class OptimizationTests
         // 併發上限限制，而且不會有任何錯誤徵兆。
         var settings = new MockSettings { MaxConcurrentRequests = 1 };
         var queue = new RimLLMRequestQueue(settings);
-        var client = new RimLLMRequestQueueChatClient(
-            new MockCustomChatClient
+        var client = new RimLLMProviderChatClient(
+            new MockTestProvider
             {
-                StreamHandler = (msgs, opts, onChunk) =>
+                ProviderId = "P",
+                GenerateHandler = (msgs, opts, model) => Task.FromResult("reply"),
+                StreamHandler = (msgs, opts, model, onChunk) =>
                 {
                     onChunk("chunk");
                     return Task.CompletedTask;
                 }
             },
-            queue);
+            "m", settings, queue: queue);
 
         var enumerator = client.GetStreamingResponseAsync(NewMessages()).GetAsyncEnumerator();
 
@@ -303,9 +305,9 @@ public class OptimizationTests
         };
         var store = new RimLLMThrottleStore(settings);
 
-        RimLLMGuardChatClient first = new(
+        RimLLMEntryChatClient first = new(
             new MockCustomChatClient(), settings, store, "same.mod", new RimLLMUsageTracker(settings));
-        RimLLMGuardChatClient second = new(
+        RimLLMEntryChatClient second = new(
             new MockCustomChatClient(), settings, store, "same.mod", new RimLLMUsageTracker(settings));
 
         await first.GetResponseAsync(NewMessages());
