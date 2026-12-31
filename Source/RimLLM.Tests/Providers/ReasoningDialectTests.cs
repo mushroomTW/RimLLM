@@ -654,7 +654,7 @@ public class ReasoningDialectTests
     }
 }
 
-public class TestGrokProvider : GrokProvider
+internal sealed class TestGrokProvider : GrokProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -670,7 +670,7 @@ public class TestGrokProvider : GrokProvider
     }
 }
 
-public class TestQwenProvider : QwenProvider
+internal sealed class TestQwenProvider : QwenProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -686,7 +686,7 @@ public class TestQwenProvider : QwenProvider
     }
 }
 
-public class TestGroqProvider : GroqProvider
+internal sealed class TestGroqProvider : GroqProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -702,7 +702,7 @@ public class TestGroqProvider : GroqProvider
     }
 }
 
-public class TestOpenAICompatibleProvider : OpenAICompatibleProvider
+internal sealed class TestOpenAICompatibleProvider : OpenAICompatibleProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 

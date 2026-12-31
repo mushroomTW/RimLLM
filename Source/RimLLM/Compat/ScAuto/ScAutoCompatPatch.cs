@@ -25,7 +25,7 @@ internal static class ScAutoCompatPatch
     public static void Apply()
     {
         CompatSeedUtil.RegisterEndpoint(ScAutoCompatPatch.PackageId, OpenAICompatClient.DefaultMaxOutputTokens);
-        if (Mod.RimLLMMod.Settings?.IsCompatTakeoverEnabled(ScAutoCompatPatch.PackageId) == true)
+        if (RimLLMCompatBootstrap.Settings?.IsCompatTakeoverEnabled(ScAutoCompatPatch.PackageId) == true)
         {
             SeedNativeConfigCore();
         }

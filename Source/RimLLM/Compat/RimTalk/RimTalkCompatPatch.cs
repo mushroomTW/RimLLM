@@ -1,7 +1,6 @@
 using System;
 using System.Reflection;
 using HarmonyLib;
-using RimLLM.Mod;
 using Verse;
 
 namespace RimLLM.Compat;
@@ -25,7 +24,7 @@ internal static class RimTalkCompatPatch
     public static void Apply()
     {
         CompatSeedUtil.RegisterEndpoint(RimTalkCompatPatch.PackageId, 2048);
-        if (RimLLMMod.Settings?.IsCompatTakeoverEnabled(RimTalkCompatPatch.PackageId) == true)
+        if (RimLLMCompatBootstrap.Settings?.IsCompatTakeoverEnabled(RimTalkCompatPatch.PackageId) == true)
         {
             SeedNativeConfigCore();
         }

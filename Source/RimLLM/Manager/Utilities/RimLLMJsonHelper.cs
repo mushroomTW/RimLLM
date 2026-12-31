@@ -14,7 +14,7 @@ namespace RimLLM.Manager;
 /// JSON 的靜態處理與格式修復輔助工具。
 /// 包含結構化資料的 JSON 補齊、Regex 修復以及 Dummy 物件生成（用於產生 schema 快取）。
 /// </summary>
-public static class RimLLMJsonHelper
+internal static class RimLLMJsonHelper
 {
     private static readonly ConcurrentDictionary<Type, string> SampleJsonCache = new();
 

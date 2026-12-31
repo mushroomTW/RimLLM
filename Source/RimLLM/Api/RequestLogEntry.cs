@@ -5,7 +5,7 @@ namespace RimLLM;
 /// <summary>
 /// 使用量統計日誌實體，保持結構以相容 Scribe 序列化。
 /// </summary>
-public class RequestLogEntry
+internal class RequestLogEntry
 {
     public DateTime Timestamp { get; set; } = DateTime.Now;
     public string? ModId { get; set; }

@@ -18,7 +18,7 @@ namespace RimLLM.Manager;
 /// </remarks>
 internal sealed class RimLLMRequestQueue
 {
-    private readonly IRimLLMSettings _settings;
+    private readonly IConcurrencySettings _settings;
     private readonly Lock _queueLock = new();
     private readonly List<QueueEntry> _waitingQueue = [];
     private int _activeRequests;
@@ -69,7 +69,7 @@ internal sealed class RimLLMRequestQueue
         }
     }
 
-    public RimLLMRequestQueue(IRimLLMSettings settings)
+    public RimLLMRequestQueue(IConcurrencySettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }

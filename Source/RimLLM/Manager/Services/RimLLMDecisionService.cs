@@ -29,7 +29,7 @@ internal sealed record DecisionPreviewArguments(string Endpoint, string Model, s
 /// 所有失敗都收斂為 <see cref="RimLLMException"/>（對話與 embedding 的同一份契約），
 /// 只有呼叫端取消維持 <see cref="OperationCanceledException"/>。
 /// </summary>
-public class RimLLMDecisionService
+internal class RimLLMDecisionService
 {
     private readonly IRimLLMSettings _settings;
 

@@ -9,7 +9,7 @@ namespace RimLLM.Core;
 /// 提供統一的 AES-256 對稱加密與解密工具，用於保護設定檔與遙測中的敏感資料。
 /// AES 金鑰以每使用者的 OS 保護秘密保存。
 /// </summary>
-public static class EncryptionUtility
+internal static class EncryptionUtility
 {
     private static byte[]? _secureKey;
     private static readonly System.Threading.Lock CryptLock = new();

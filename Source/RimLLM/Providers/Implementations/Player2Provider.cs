@@ -10,7 +10,7 @@ namespace RimLLM.Providers;
 /// 因此模型清單固定回傳單一佔位模型。雲端模式（<c>https://api.player2.game/v1</c> + p2Key）
 /// 可在設定頁把端點改掉並填入金鑰，沿用同一條 OpenAI 相容路徑。
 /// </summary>
-public class Player2Provider : OpenAIProvider
+internal class Player2Provider : OpenAIProvider
 {
     public const string LocalDefaultEndpoint = "http://127.0.0.1:4315/v1";
 

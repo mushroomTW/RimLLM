@@ -7,8 +7,6 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using RimLLM.Core;
-using RimWorld;
-using Verse;
 
 namespace RimLLM.Manager;
 
@@ -17,7 +15,7 @@ namespace RimLLM.Manager;
 /// 費率與模型分級見 <see cref="ModelPricing"/>；遙測寫檔由設定端的背景寫入者負責，這裡只做節流排程。
 /// 所有狀態都屬於實例：同一程序中的多個 tracker（例如單元測試）彼此獨立。
 /// </summary>
-public class RimLLMUsageTracker
+internal class RimLLMUsageTracker
 {
     internal const int MaxRetainedLogs = 30;
 
@@ -41,7 +39,7 @@ public class RimLLMUsageTracker
         "Daily budget limit exceeded. RimLLM is blocking AI requests until the budget resets tomorrow. " +
         "Raise the budget or switch the policy to 'warn only' in RimLLM settings -> Budget & Safety.";
 
-    private readonly IRimLLMSettings _settings;
+    private readonly IBudgetTelemetrySettings _settings;
 
     /// <summary>保護日誌、遙測排程與設定快照；需要同時持有兩把鎖時一律先取這把。</summary>
     private readonly Lock _logLock = new();
@@ -55,6 +53,9 @@ public class RimLLMUsageTracker
     private long _reservedBudgetTokens;
 
     private string _budgetWarnedDate = "";
+
+    /// <summary>每日預算超限時於主執行緒顯示遊戲內通知的回呼；未設定時僅記錄警告日誌。</summary>
+    internal Action<string, string>? BudgetWarningNotifier { get; set; }
 
     /// <summary>
     /// 日誌佇列的近似計數。ConcurrentQueue.Count 可能需要走訪內部區段，
@@ -71,7 +72,7 @@ public class RimLLMUsageTracker
     private readonly ConcurrentDictionary<string, byte> _callerModIds =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public RimLLMUsageTracker(IRimLLMSettings settings)
+    public RimLLMUsageTracker(IBudgetTelemetrySettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
@@ -624,7 +625,10 @@ public class RimLLMUsageTracker
         }
 
         RimLLMLog.Warning("[RimLLM] " + fallbackText);
-        RimLLMDispatcher.EnqueueOnMainThread(() => ShowBudgetExceededMessage(translationKey, fallbackText));
+        if (BudgetWarningNotifier is { } notify)
+        {
+            RimLLMDispatcher.EnqueueOnMainThread(() => notify(translationKey, fallbackText));
+        }
     }
 
     /// <remarks>
@@ -642,26 +646,6 @@ public class RimLLMUsageTracker
             }
             _budgetWarnedDate = resetDate;
             return true;
-        }
-    }
-
-    /// <summary>
-    /// 在主執行緒彈出遊戲訊息。這個檢查可能發生在背景執行緒（呼叫端自行決定 await 續行的位置），
-    /// 而 <see cref="Messages"/> 是主執行緒狀態，直接呼叫並不安全。
-    /// </summary>
-    private static void ShowBudgetExceededMessage(string translationKey, string fallbackText)
-    {
-        try
-        {
-            // 語言資料尚未就緒時（單元測試、headless）跳過翻譯，改用英文字串。
-            string text = LanguageDatabase.activeLanguage != null
-                ? translationKey.Translate().ToString()
-                : fallbackText;
-            Messages.Message(text, MessageTypeDefOf.CautionInput, historical: false);
-        }
-        catch (Exception ex)
-        {
-            RimLLMLog.Warning($"[RimLLM] In-game budget warning unavailable: {ex.Message}");
         }
     }
 

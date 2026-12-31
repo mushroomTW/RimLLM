@@ -3,7 +3,6 @@ using System.Collections;
 using System.Reflection;
 using HarmonyLib;
 using RimLLM.Core;
-using RimLLM.Mod;
 using Verse;
 
 namespace RimLLM.Compat;
@@ -31,7 +30,7 @@ internal static class AutoTranslationCompatPatch
     public static void Apply()
     {
         CompatSeedUtil.RegisterEndpoint(AutoTranslationCompatPatch.PackageId, 2048, 0.3f);
-        if (RimLLMMod.Settings?.IsCompatTakeoverEnabled(AutoTranslationCompatPatch.PackageId) == true)
+        if (RimLLMCompatBootstrap.Settings?.IsCompatTakeoverEnabled(AutoTranslationCompatPatch.PackageId) == true)
         {
             SeedNativeConfigCore();
         }

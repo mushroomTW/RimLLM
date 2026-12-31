@@ -20,7 +20,7 @@ internal static class CompatSeedUtil
 
     internal static string ModelLabel(string modId)
     {
-        string? pin = Mod.RimLLMMod.Settings?.GetCompatModelPin(modId);
+        string? pin = RimLLMCompatBootstrap.Settings?.GetCompatModelPin(modId);
         return pin != null && ProviderIds.TrySplitModelId(pin, out _, out string? model) ? model : DefaultModelLabel;
     }
 

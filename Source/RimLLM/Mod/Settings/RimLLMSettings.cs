@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Microsoft.Extensions.AI;
+using RimLLM.Compat;
 using RimLLM.Manager;
 using RimLLM.Manager.Services;
 using Verse;
@@ -14,7 +15,7 @@ namespace RimLLM.Mod;
 /// RimWorld Mod 設定檔。
 /// 將複雜的字典結構序列化為單一 JSON 字串儲存，並在序列化時調用 EncryptionUtility 加解密 API 金鑰。
 /// </summary>
-public partial class RimLLMSettings : ModSettings, IRimLLMSettings
+public partial class RimLLMSettings : ModSettings, IRimLLMSettings, ICompatSettings
 {
     private List<string> _fallbackChain = [];
 
@@ -119,10 +120,16 @@ public partial class RimLLMSettings : ModSettings, IRimLLMSettings
         get => _telemetry.ChatHistory;
         set => _telemetry.ChatHistory = value ?? [];
     }
-    public List<RequestLogEntry> RequestLogs
+    internal List<RequestLogEntry> RequestLogs
     {
         get => _telemetry.RequestLogs;
         set => _telemetry.RequestLogs = value ?? [];
+    }
+
+    List<RequestLogEntry> IBudgetTelemetrySettings.RequestLogs
+    {
+        get => RequestLogs;
+        set => RequestLogs = value;
     }
     public long TotalPromptTokens
     {

@@ -16,7 +16,7 @@ namespace RimLLM.Manager;
 /// Embedding 向量運算服務。線上供應商一律透過 OpenAI SDK 呼叫
 /// （Google 走官方 OpenAI 相容端點，Ollama 與自架服務走 OpenAI 相容的 EmbeddingClient）。
 /// </summary>
-public class RimLLMEmbeddingService
+internal class RimLLMEmbeddingService
 {
     /// <summary>
     /// 代表「尚未設定 Embedding 供應商」的代號，選用時向量運算一律擲回例外。

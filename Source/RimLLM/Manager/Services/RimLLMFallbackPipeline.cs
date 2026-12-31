@@ -15,7 +15,7 @@ namespace RimLLM.Manager;
 /// 負責備用鏈（Fallback Chain）維護、Provider 失敗後自動嘗試下一個備用 Provider、
 /// 備用管道執行與健康帳本 (Health Ledger) 連動等邏輯的服務元件。
 /// </summary>
-public class RimLLMFallbackPipeline
+internal class RimLLMFallbackPipeline
 {
     private readonly IRimLLMSettings _settings;
     private readonly RimLLMHealthLedger _healthLedger;

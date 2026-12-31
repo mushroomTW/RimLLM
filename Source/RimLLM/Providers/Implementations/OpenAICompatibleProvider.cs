@@ -6,7 +6,7 @@ namespace RimLLM.Providers;
 /// <summary>
 /// OpenAI 相容 API 供應商，用於自訂 Endpoint (如 Ollama, LM Studio, vLLM 等本地模型伺服器)。
 /// </summary>
-public class OpenAICompatibleProvider : OpenAIProvider
+internal class OpenAICompatibleProvider : OpenAIProvider
 {
     public override string ProviderId => ProviderIds.OpenAICompatible;
     protected override string DefaultEndpoint => "http://localhost:1234/v1";

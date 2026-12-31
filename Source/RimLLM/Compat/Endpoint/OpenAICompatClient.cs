@@ -172,7 +172,7 @@ internal sealed class OpenAICompatClient
         private ChatOptions? ApplyPin(ChatOptions? options)
         {
             if (!string.IsNullOrEmpty(options?.ModelId)) return options;
-            string? pin = Mod.RimLLMMod.Settings?.GetCompatModelPin(_packageId);
+            string? pin = RimLLMCompatBootstrap.Settings?.GetCompatModelPin(_packageId);
             if (string.IsNullOrEmpty(pin)) return options;
 
             ChatOptions clone = options?.Clone() ?? new ChatOptions();

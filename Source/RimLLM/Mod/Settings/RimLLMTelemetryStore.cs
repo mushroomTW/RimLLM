@@ -17,7 +17,7 @@ namespace RimLLM.Mod;
 /// 避免高頻變動的遙測資料讓設定 XML 膨脹並拖慢設定讀寫。
 /// 對話歷史含使用者輸入與模型完整回覆，因此以 AES 加密後才落地。
 /// </summary>
-public class RimLLMTelemetryStore
+internal class RimLLMTelemetryStore
 {
     private const string FileName = "RimLLM_Telemetry.json";
     private const int MaxChatHistoryEntries = 100;

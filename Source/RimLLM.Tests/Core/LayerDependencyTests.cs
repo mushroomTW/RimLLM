@@ -30,6 +30,7 @@ public partial class LayerDependencyTests
     [TestCase("Providers", "Manager", "Compat", "Mod")]
     [TestCase("Api", "Compat", "Mod")]
     [TestCase("Manager", "Compat", "Mod")]
+    [TestCase("Compat", "Mod")]
     public void LowerLayerDoesNotReferenceUpperLayers(string layer, params string[] forbiddenLayers)
     {
         string root = RimLLMLogLanguageTests.FindSourceRoot();
@@ -67,6 +68,20 @@ public partial class LayerDependencyTests
             .ToList();
 
         Assert.That(violations, Is.Empty, "門面負責建立給 Mod 用的 client，Manager 只提供執行能力。");
+    }
+
+    [Test]
+    public void ManagerDoesNotReferenceGameApi()
+    {
+        var gameApi = new Regex(@"\busing\s+(static\s+)?(RimWorld|Verse|UnityEngine)\b|\b(RimWorld|Verse|UnityEngine)\.[A-Z]",
+            RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
+
+        var violations = ReadCode(RimLLMLogLanguageTests.FindSourceRoot(), "Manager")
+            .Where(file => gameApi.IsMatch(file.Code))
+            .Select(file => file.File)
+            .ToList();
+
+        Assert.That(violations, Is.Empty, "Manager 層不得直接呼叫遊戲 API，請改以回呼從 Mod 層注入。");
     }
 
     [Test]

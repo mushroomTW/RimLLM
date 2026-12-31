@@ -10,7 +10,7 @@ namespace RimLLM.Manager;
 /// 為 <c>false</c> 代表伺服器沒有回報能力資訊，清單只把像 embedding 的名稱排到前面，
 /// 仍可能混有對話模型。
 /// </summary>
-public class RimLLMEmbeddingModelList
+internal class RimLLMEmbeddingModelList
 {
     /// <summary>抓取到的模型名稱列表。</summary>
     public List<string> Models { get; }

@@ -5,6 +5,12 @@ using Verse;
 
 namespace RimLLM.Compat;
 
+internal interface ICompatSettings
+{
+    bool IsCompatTakeoverEnabled(string modId);
+    string? GetCompatModelPin(string modId);
+}
+
 /// <summary>
 /// 第三方相容層登錄表與啟動掛載點。以 <see cref="StaticConstructorOnStartup"/> 觸發而非在 Mod 建構子裡做，
 /// 因為 Mod 建構子執行時其他 Mod 的組件不一定已載入，載入順序因此不影響攔截是否成功。
@@ -12,6 +18,8 @@ namespace RimLLM.Compat;
 [StaticConstructorOnStartup]
 internal static class RimLLMCompatBootstrap
 {
+    internal static ICompatSettings? Settings { get; set; }
+
     public static readonly IReadOnlyList<RimLLMCompatTarget> Targets =
     [
         new(

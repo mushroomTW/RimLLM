@@ -11,7 +11,7 @@ namespace RimLLM.Manager;
 /// （而非呼叫端在 await 之後重新讀設定），確保請求期間切換設定不會讓向量被標成
 /// 新模型、或把用量記到新供應商。
 /// </summary>
-public class RimLLMEmbeddingResult
+internal class RimLLMEmbeddingResult
 {
     /// <summary>計算所得的浮點數特徵向量陣列。</summary>
     public float[] Vector { get; }

@@ -12,7 +12,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using RimLLM.Core;
 using RimLLM.Manager;
-using RimLLM.Mod;
 
 namespace RimLLM.Compat;
 
@@ -278,7 +277,7 @@ internal static class LocalOpenAIEndpoint
             return (404, ErrorBody("not_found", "No handler registered for this mod."));
         }
 
-        RimLLMSettings settings = RimLLMMod.Settings;
+        ICompatSettings? settings = RimLLMCompatBootstrap.Settings;
         if (settings == null || !settings.IsCompatTakeoverEnabled(modId))
         {
             // 用永久性錯誤（不含 server／network 等字樣）並回 403，讓對方不要白白重試。

@@ -16,7 +16,7 @@ namespace RimLLM.Manager;
 /// （例如三個 OpenRouter 模型），若以供應商為單位，其中一個模型出錯就會
 /// 把另外兩個健康的模型一起連坐冷卻。
 /// </remarks>
-public class RimLLMHealthLedger
+internal class RimLLMHealthLedger
 {
     private const int CircuitFailureThreshold = 3;
 

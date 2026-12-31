@@ -10,7 +10,7 @@ namespace RimLLM.Providers;
 /// OpenRouter 聚合供應商，完全相容 OpenAI API 格式。
 /// 支援 response_format: json_schema，因此沿用基底的原生 Schema 預設值。
 /// </summary>
-public class OpenRouterProvider : OpenAIProvider
+internal class OpenRouterProvider : OpenAIProvider
 {
     public override string ProviderId => ProviderIds.OpenRouter;
     protected override string DefaultEndpoint => "https://openrouter.ai/api/v1";

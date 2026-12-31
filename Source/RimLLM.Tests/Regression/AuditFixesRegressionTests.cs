@@ -139,12 +139,10 @@ public sealed class AuditFixesRegressionTests
     public async Task LocalOpenAIEndpoint_StopCancelsInFlightHandler()
     {
         const string modId = "audit.stop.test";
-        System.Reflection.PropertyInfo settingsProperty = typeof(RimLLMMod).GetProperty(
-            "Settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-        object? previousSettings = settingsProperty.GetValue(null);
+        ICompatSettings? previousSettings = RimLLMCompatBootstrap.Settings;
         var settings = new RimLLMSettings();
         settings.SetCompatTakeoverEnabled(modId, enabled: true);
-        settingsProperty.SetValue(null, settings);
+        RimLLMCompatBootstrap.Settings = settings;
 
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -185,7 +183,7 @@ public sealed class AuditFixesRegressionTests
         }
         finally
         {
-            settingsProperty.SetValue(null, previousSettings);
+            RimLLMCompatBootstrap.Settings = previousSettings;
         }
     }
 
@@ -193,12 +191,10 @@ public sealed class AuditFixesRegressionTests
     public async Task LocalOpenAIEndpoint_StopClosesListenerEvenWhenCancellationCallbackThrows()
     {
         const string modId = "audit.stop.throw.test";
-        System.Reflection.PropertyInfo settingsProperty = typeof(RimLLMMod).GetProperty(
-            "Settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-        object? previousSettings = settingsProperty.GetValue(null);
+        ICompatSettings? previousSettings = RimLLMCompatBootstrap.Settings;
         var settings = new RimLLMSettings();
         settings.SetCompatTakeoverEnabled(modId, enabled: true);
-        settingsProperty.SetValue(null, settings);
+        RimLLMCompatBootstrap.Settings = settings;
 
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         LocalOpenAIEndpoint.Register(modId, async (_, _, cancellationToken) =>
@@ -237,7 +233,7 @@ public sealed class AuditFixesRegressionTests
         }
         finally
         {
-            settingsProperty.SetValue(null, previousSettings);
+            RimLLMCompatBootstrap.Settings = previousSettings;
         }
     }
 

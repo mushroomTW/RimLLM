@@ -7,7 +7,7 @@ namespace RimLLM.Providers;
 /// 而且同一家不同世代的模型也可能不一樣（例如 Kimi K3 用 reasoning_effort、K2.x 用 thinking.type），
 /// 因此由 provider 宣告自己的方言，再由基底類別統一寫進請求。
 /// </summary>
-public enum ReasoningWireFormat
+internal enum ReasoningWireFormat
 {
     /// <summary>不送任何思考參數。</summary>
     None,
@@ -31,7 +31,7 @@ public enum ReasoningWireFormat
 /// xAI 的推理模型不能關閉思考），模型名前綴窮舉會腐化，因此樂觀送出，收到服務端 400 才記下並去掉參數重打。
 /// 記憶只存在於本次遊戲執行期間，重開遊戲即重新嘗試；執行緒安全。
 /// </summary>
-public static class RimLLMReasoningSupport
+internal static class RimLLMReasoningSupport
 {
     private static readonly System.Threading.Lock Gate = new();
     private static readonly HashSet<string> Unsupported = [];

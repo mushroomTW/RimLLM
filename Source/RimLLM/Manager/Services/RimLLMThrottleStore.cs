@@ -21,7 +21,7 @@ internal sealed class RimLLMThrottleStore
     // 同時保留原本每個 Mod 的獨立視窗，避免改變正常模組間的公平性。
     private const int GlobalRequestLimitMultiplier = 10;
     internal const int MaxTrackedModIds = 1024;
-    private readonly IRimLLMSettings _settings;
+    private readonly IAntiAbuseSettings _settings;
 
     private readonly ConcurrentDictionary<string, List<DateTime>> _requestTimestamps =
         new(StringComparer.OrdinalIgnoreCase);
@@ -31,7 +31,7 @@ internal sealed class RimLLMThrottleStore
     private readonly List<DateTime> _globalRequestTimestamps = [];
     private DateTime _globalCoolDownUntil = DateTime.MinValue;
 
-    public RimLLMThrottleStore(IRimLLMSettings settings)
+    public RimLLMThrottleStore(IAntiAbuseSettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }

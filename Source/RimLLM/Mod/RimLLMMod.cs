@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RimLLM.Core;
 using RimLLM.Manager;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -18,6 +19,7 @@ public class RimLLMMod : Verse.Mod
     public RimLLMMod(ModContentPack content) : base(content)
     {
         Settings = GetSettings<RimLLMSettings>();
+        Compat.RimLLMCompatBootstrap.Settings = Settings;
 
         // 以 foreach 收集而非 LINQ lambda：lambda 會產生 Func<ModMetaData, …> 快取欄位，反射載入時連帶要求 Steamworks 組件，使相容層型別掃描測試失敗。
         var activeMods = new List<(string PackageId, string Name, string Url)>();
@@ -27,7 +29,8 @@ public class RimLLMMod : Verse.Mod
         }
         RimLLMProvider.Initialize(new RimLLMManager(Settings)
         {
-            AttributionResolver = RimLLMAppAttribution.CreateResolver(activeMods)
+            AttributionResolver = RimLLMAppAttribution.CreateResolver(activeMods),
+            BudgetWarningNotifier = ShowBudgetExceededMessage
         });
 
         // 須於主線程建立：背景執行緒不得建立 Unity GameObject。
@@ -41,6 +44,21 @@ public class RimLLMMod : Verse.Mod
         _ = ModelsDevCatalog.GetAllAsync(Settings.ApiTimeout);
 
         RimLLMLog.Message("[RimLLM] RimLLM loaded.");
+    }
+
+    private static void ShowBudgetExceededMessage(string translationKey, string fallbackText)
+    {
+        try
+        {
+            string text = LanguageDatabase.activeLanguage != null
+                ? translationKey.Translate().ToString()
+                : fallbackText;
+            Messages.Message(text, MessageTypeDefOf.CautionInput, historical: false);
+        }
+        catch (Exception ex)
+        {
+            RimLLMLog.Warning($"[RimLLM] In-game budget warning unavailable: {ex.Message}");
+        }
     }
 
     private static void RegisterShutdownFlush()

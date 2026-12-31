@@ -1,6 +1,5 @@
 using System;
 using RimLLM.Core;
-using RimLLM.Mod;
 using Verse;
 
 namespace RimLLM.Compat;
@@ -33,7 +32,7 @@ internal sealed class RimLLMCompatTarget
 
     public bool IsDownloaded => ModLister.GetModWithIdentifier(ModId, ignorePostfix: true) != null;
 
-    public bool IsEnabled => RimLLMMod.Settings != null && RimLLMMod.Settings.IsCompatTakeoverEnabled(ModId);
+    public bool IsEnabled => RimLLMCompatBootstrap.Settings != null && RimLLMCompatBootstrap.Settings.IsCompatTakeoverEnabled(ModId);
 
     public bool IsPatched { get; private set; }
 

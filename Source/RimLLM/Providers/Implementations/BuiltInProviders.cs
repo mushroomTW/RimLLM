@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using RimLLM.Core;
-using RimLLM.Manager;
 
 namespace RimLLM.Providers;
 
@@ -12,7 +11,7 @@ namespace RimLLM.Providers;
 /// Google Gemini API 供應商，經由官方 OpenAI 相容端點存取，其餘行為由基底 <see cref="OpenAIProvider"/> 處理。
 /// 唯一例外是上下文上限：相容端點不回報，重新整理模型清單時另向原生 <c>/models</c> 讀取。
 /// </summary>
-public class GeminiProvider : OpenAIProvider
+internal class GeminiProvider : OpenAIProvider
 {
     public GeminiProvider(IRimLLMSettings settings)
         : base(settings, ProviderIds.Gemini, "https://generativelanguage.googleapis.com/v1beta/openai")
@@ -122,7 +121,7 @@ public class GeminiProvider : OpenAIProvider
 /// DeepSeek API 供應商，完全相容 OpenAI API 格式。
 /// 支援 response_format: json_schema，因此沿用基底的原生 Schema 預設值。
 /// </summary>
-public class DeepSeekProvider : OpenAIProvider
+internal class DeepSeekProvider : OpenAIProvider
 {
     /// <summary>
     /// DeepSeek 以 thinking.type 開關思考，並可同時附上 reasoning_effort 調整強度
@@ -141,7 +140,7 @@ public class DeepSeekProvider : OpenAIProvider
 /// <summary>
 /// Grok (xAI) API 供應商，完全相容 OpenAI API 格式。
 /// </summary>
-public class GrokProvider : OpenAIProvider
+internal class GrokProvider : OpenAIProvider
 {
     /// <summary>Grok API 不確定支援 strict JSON Schema，改走提示式 JSON fallback。</summary>
     protected override bool SupportsNativeJsonSchemaPayload => false;
@@ -165,7 +164,7 @@ public class GrokProvider : OpenAIProvider
 /// Groq API 供應商，提供極速推理，完全相容 OpenAI API 格式。
 /// 支援 response_format: json_schema，因此沿用基底的原生 Schema 預設值。
 /// </summary>
-public class GroqProvider : OpenAIProvider
+internal class GroqProvider : OpenAIProvider
 {
     public GroqProvider(IRimLLMSettings settings)
         : base(settings, ProviderIds.Groq, "https://api.groq.com/openai/v1")
@@ -176,7 +175,7 @@ public class GroqProvider : OpenAIProvider
 /// <summary>
 /// MiniMax 供應商，完全相容 OpenAI API 格式。
 /// </summary>
-public class MiniMaxProvider : OpenAIProvider
+internal class MiniMaxProvider : OpenAIProvider
 {
     /// <summary>MiniMax API 不確定支援 strict JSON Schema，改走提示式 JSON fallback。</summary>
     protected override bool SupportsNativeJsonSchemaPayload => false;
@@ -190,7 +189,7 @@ public class MiniMaxProvider : OpenAIProvider
 /// <summary>
 /// NVIDIA API 供應商，完全相容 OpenAI API 格式。
 /// </summary>
-public class NvidiaProvider : OpenAIProvider
+internal class NvidiaProvider : OpenAIProvider
 {
     /// <summary>NVIDIA API 不確定支援 strict JSON Schema，改走提示式 JSON fallback。</summary>
     protected override bool SupportsNativeJsonSchemaPayload => false;
@@ -204,7 +203,7 @@ public class NvidiaProvider : OpenAIProvider
 /// <summary>
 /// Qwen (通義千問) 供應商，完全相容 OpenAI API 格式。
 /// </summary>
-public class QwenProvider : OpenAIProvider
+internal class QwenProvider : OpenAIProvider
 {
     /// <summary>Qwen API 不確定支援 strict JSON Schema，改走提示式 JSON fallback。</summary>
     protected override bool SupportsNativeJsonSchemaPayload => false;
@@ -223,7 +222,7 @@ public class QwenProvider : OpenAIProvider
 /// <summary>
 /// Z.ai API 供應商，完全相容 OpenAI API 格式。
 /// </summary>
-public class ZaiProvider : OpenAIProvider
+internal class ZaiProvider : OpenAIProvider
 {
     /// <summary>Z.ai API 不確定支援 strict JSON Schema，改走提示式 JSON fallback。</summary>
     protected override bool SupportsNativeJsonSchemaPayload => false;

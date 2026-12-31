@@ -835,7 +835,7 @@ public class TestDataStructure
     public string Message { get; set; } = "default";
 }
 
-public class MockSettings : IRimLLMSettings
+internal sealed class MockSettings : IRimLLMSettings
 {
     public List<string> FallbackChain { get; set; } = [];
     public float ApiTimeout { get; set; } = 30f;
@@ -1007,7 +1007,7 @@ public class MockTestProvider : ILLMProvider
     }
 }
 
-public class TestGeminiProvider : GeminiProvider
+internal sealed class TestGeminiProvider : GeminiProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1091,7 +1091,7 @@ public class CapturingHttpMessageHandler : System.Net.Http.HttpMessageHandler
     }
 }
 
-public static class WireChatClientFactory
+internal static class WireChatClientFactory
 {
     public static IChatClient Create(
         IRimLLMSettings settings,
@@ -1223,7 +1223,7 @@ public sealed class MockCustomChatClient : IChatClient
     public object GetService(System.Type serviceType, object serviceKey = null) => null;
 }
 
-public class TestOpenAIProvider : OpenAIProvider
+internal sealed class TestOpenAIProvider : OpenAIProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1243,7 +1243,7 @@ public class TestOpenAIProvider : OpenAIProvider
     }
 }
 
-public class TestOpenRouterProvider : OpenRouterProvider
+internal sealed class TestOpenRouterProvider : OpenRouterProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1263,7 +1263,7 @@ public class TestOpenRouterProvider : OpenRouterProvider
     }
 }
 
-public class TestZaiProvider : ZaiProvider
+internal sealed class TestZaiProvider : ZaiProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1285,7 +1285,7 @@ public class TestZaiProvider : ZaiProvider
     }
 }
 
-public class TestPlayer2Provider : Player2Provider
+internal sealed class TestPlayer2Provider : Player2Provider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1359,7 +1359,7 @@ public class NullableTestDataStructure
     public int? OptionalCount { get; set; }
 }
 
-public class TestOpenAIProviderWithReasoning : OpenAIProvider
+internal sealed class TestOpenAIProviderWithReasoning : OpenAIProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1377,7 +1377,7 @@ public class TestOpenAIProviderWithReasoning : OpenAIProvider
     }
 }
 
-public class TestOpenAIProviderWithUsage : OpenAIProvider
+internal sealed class TestOpenAIProviderWithUsage : OpenAIProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1405,7 +1405,7 @@ public class TestOpenAIProviderWithUsage : OpenAIProvider
 /// 探測 HTTP 狀態碼 → LLMError 的對照。框架已無 raw HTTP 路徑，
 /// 此處直接驗證所有路徑共用的 LLMErrorMapper。
 /// </summary>
-public class HttpErrorProbeProvider : OpenAIProvider
+internal sealed class HttpErrorProbeProvider : OpenAIProvider
 {
     public HttpErrorProbeProvider(IRimLLMSettings settings) : base(settings) { }
 
@@ -1422,7 +1422,7 @@ public class HttpErrorProbeProvider : OpenAIProvider
     }
 }
 
-public class TestKimiPayloadProvider : KimiProvider
+internal sealed class TestKimiPayloadProvider : KimiProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 
@@ -1442,7 +1442,7 @@ public class TestKimiPayloadProvider : KimiProvider
     }
 }
 
-public class TestDeepSeekPayloadProvider : DeepSeekProvider
+internal sealed class TestDeepSeekPayloadProvider : DeepSeekProvider
 {
     public CapturingHttpMessageHandler WireHandler { get; } = new CapturingHttpMessageHandler();
 

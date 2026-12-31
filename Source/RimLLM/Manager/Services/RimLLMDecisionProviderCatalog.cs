@@ -9,7 +9,7 @@ namespace RimLLM.Manager.Services;
 /// <summary>
 /// 一個決策模型供應商的預設端點。不提供預設模型：模型一律由玩家從伺服器抓回的清單選擇。
 /// </summary>
-public sealed class RimLLMDecisionProvider
+internal sealed class RimLLMDecisionProvider
 {
     public RimLLMDecisionProvider(string id, string defaultEndpoint)
     {
@@ -41,7 +41,7 @@ public sealed class RimLLMDecisionProvider
 /// 其中 TypeSafe 是原生 Jev，其餘是提供相同 wire format 的託管服務或聚合閘道；
 /// 唯一例外是 Gemini，由 <see cref="GeminiDecisionsAdapterHandler"/> 在傳輸層轉換格式。
 /// </summary>
-public static class RimLLMDecisionProviderCatalog
+internal static class RimLLMDecisionProviderCatalog
 {
     public const string Disabled = "Disabled";
     /// <summary>TypeSafe AI（原生 Jev 服務）。</summary>

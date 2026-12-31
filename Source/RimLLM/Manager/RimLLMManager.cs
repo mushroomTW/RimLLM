@@ -14,7 +14,7 @@ namespace RimLLM.Manager;
 /// SDK 的核心管理器。
 /// 統一調度 API 供應商註冊、生命週期管理與公開外觀轉發。
 /// </summary>
-public class RimLLMManager
+internal class RimLLMManager
 {
     private readonly IRimLLMSettings _settings;
     private readonly Dictionary<string, ILLMProvider> _providers = new(StringComparer.OrdinalIgnoreCase);
@@ -240,6 +240,13 @@ public class RimLLMManager
     /// 以啟動時的啟用 Mod 快照注入；單元測試不注入，一律歸屬框架。
     /// </summary>
     internal Func<string, RimLLMAppAttribution?>? AttributionResolver { get; init; }
+
+    /// <summary>每日預算超限時於主執行緒顯示遊戲內訊息的回呼；單元測試不注入時僅記日誌。</summary>
+    internal Action<string, string>? BudgetWarningNotifier
+    {
+        get => _usageTracker.BudgetWarningNotifier;
+        init => _usageTracker.BudgetWarningNotifier = value;
+    }
 
     internal IChatClient CreateChatClient(string modId)
     {

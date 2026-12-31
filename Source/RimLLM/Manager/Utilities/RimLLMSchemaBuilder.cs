@@ -17,7 +17,7 @@ namespace RimLLM.Manager;
 /// <summary>
 /// 一次 schema 產生的完整結果。不可變，因此可直接由快取共用而不需複製。
 /// </summary>
-public sealed class RimLLMSchemaResult
+internal sealed class RimLLMSchemaResult
 {
     internal RimLLMSchemaResult(string json, bool containsOpenEndedMap, bool strictCompatible)
     {
@@ -72,7 +72,7 @@ public sealed class RimLLMSchemaResult
 /// 送出前必須先收斂；<c>$ref</c> 指標也必須先解析。
 /// 全供應商皆走 OpenAI 相容端點，統一使用聯集寫法。
 /// </summary>
-public static class RimLLMSchemaBuilder
+internal static class RimLLMSchemaBuilder
 {
     /// <summary>
     /// Schema 遞迴的最大深度。超過此深度的巢狀成員會被略過，避免病態型別造成堆疊耗盡。
